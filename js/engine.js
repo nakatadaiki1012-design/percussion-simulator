@@ -5,7 +5,17 @@ const Engine = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   let ctx = null, master, dry, revIn, revRet, comp;
-  const bufs = new Map();      // id -> [柔らかい音, 強い音] または [音]
+  const bufs = new Map();      // 合成音：id -> [柔らかい音, 強い音] または [音]
+  const smp = new Map();       // 録音：id -> [強さの段階][別テイク] = {b: AudioBuffer, off: 音の頭の位置}
+  // 録音の音量補正（シンバルなど耳に刺さりやすい音は控えめに）
+  const STRIM = { 'kit.hhC': 0.55, 'kit.hhO': 0.55, 'kit.hhP': 0.5, 'kit.crash': 0.6, 'kit.ride': 0.5, 'kit.bell': 0.5,
+    'perc.tri': 0.45, 'perc.triMute': 0.45, 'perc.chimes': 0.45, 'perc.claves': 0.5, 'perc.cowbell': 0.5, 'perc.cowbellM': 0.5,
+    'timb.bellL': 0.5, 'timb.bellH': 0.5, 'perc.agogoHi': 0.5, 'perc.agogoLo': 0.5, 'perc.tambHit': 0.6, 'perc.tambShake': 0.6,
+    'perc.shakeA': 0.6, 'perc.shakeB': 0.6, 'perc.wbHi': 0.6, 'perc.wbLo': 0.6, 'perc.guiroTick': 0.55, 'perc.guiroLong': 0.55, 'orch.cym': 0.65 };
+  // 録音がない音は、別の録音の高さを変えて使う
+  const ALIAS = { 'kit.tom2': ['kit.tom1', 0.84], 'conga.qB': ['conga.cB', 1.12], 'conga.tB': ['conga.cB', 0.88] };
+  const META = { 'perc.chimes': { rv: 0.35 }, 'tabla.re': { rv: 0.12 }, 'tabla.dha': { rv: 0.15 } };
+  const lastRR = new Map();
   const pending = new Map();   // id -> Promise
   const rvBus = new Map();
   let voices = [];
@@ -94,8 +104,32 @@ const Engine = (() => {
     return out;
   }
 
+  function srcOf(id) { return ALIAS[id] ? ALIAS[id][0] : id; }
+
+  async function decode(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(url + ' ' + r.status);
+    const ab = await r.arrayBuffer();
+    const b = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+    // MP3 の頭に入る無音を飛ばす（遅延を出さないため）
+    const d = b.getChannelData(0);
+    let pk = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+    let on = 0; while (on < d.length && Math.abs(d[on]) < pk * 0.02) on++;
+    return { b, off: Math.max(0, on - Math.floor(b.sampleRate * 0.001)) / b.sampleRate };
+  }
+
   function ensure(id) {
     init();
+    const sid = srcOf(id);
+    if (typeof SAMPLES !== 'undefined' && SAMPLES[sid]) {
+      if (smp.has(sid)) return Promise.resolve();
+      if (pending.has(sid)) return pending.get(sid);
+      const p = Promise.all(SAMPLES[sid].map(row => Promise.all(row.map(decode))))
+        .then(layers => { smp.set(sid, layers); })
+        .catch(e => { console.warn('sample load failed', sid, e); SAMPLES[sid] = null; return ensure(id); });
+      pending.set(sid, p);
+      return p;
+    }
     if (bufs.has(id)) return Promise.resolve();
     if (pending.has(id)) return pending.get(id);
     const def = SND.D[id];
@@ -132,14 +166,24 @@ const Engine = (() => {
 
   function play(id, vel = 0.8, o = {}) {
     init();
-    const def = SND.D[id];
+    const sid = srcOf(id), S = smp.get(sid);
+    const def = SND.D[id] || (S ? { rv: 0.15, trim: 1, ...(META[id] || {}) } : null);
     if (!def) return null;
     const when = Math.max(o.when || 0, ctx.currentTime);
     if (def.group) cut(def.group, when);
     const g = ctx.createGain();
     g.gain.value = def.trim * velAmp(vel);
     let head = g;
-    const b = bufs.get(id);
+    const b = S ? null : bufs.get(id);
+    let take = null;
+    if (S) { // 録音：強さで段階を選び、同じテイクが続かないようにする
+      const v = Math.max(0, Math.min(0.999, vel)), x = v * S.length, li = Math.floor(x), row = S[li];
+      let k = Math.floor(Math.random() * row.length);
+      if (row.length > 1 && lastRR.get(sid + li) === k) k = (k + 1) % row.length;
+      lastRR.set(sid + li, k);
+      take = row[k];
+      g.gain.value = (STRIM[id] || 0.85) * (0.72 + 0.28 * (x - li)) * (li === 0 ? 0.6 + 0.4 * v * S.length : 1);
+    }
     // 柔らかい音の層がない長い音は、フィルターで弱く聞こえるようにする
     if (b && b.length === 1 && vel < 0.6) {
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
@@ -150,9 +194,17 @@ const Engine = (() => {
       const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); out = p;
     }
     out.connect(dry);
-    if (def.rv) out.connect(bus(def.rv));
+    if (def.rv) out.connect(bus(S ? def.rv * 0.5 : def.rv)); // 録音には元々部屋の響きがあるので控えめに
     const vc = { g, group: def.group, t: when, src: null, dead: false };
-    if (b) {
+    if (take) {
+      const src = ctx.createBufferSource();
+      src.buffer = take.b;
+      src.playbackRate.value = (o.rate || 1) * (ALIAS[id] ? ALIAS[id][1] : 1);
+      src.connect(head);
+      src.start(when, take.off);
+      src.onended = () => { vc.dead = true; try { out.disconnect(); } catch (e) {} };
+      vc.src = src;
+    } else if (b) {
       const src = ctx.createBufferSource();
       src.buffer = b.length > 1 && vel < 0.62 ? b[0] : b[b.length - 1];
       src.playbackRate.value = o.rate || 1;
@@ -175,7 +227,7 @@ const Engine = (() => {
 
   function bend(vc, ratio, tc = 0.03) {
     if (!vc || !vc.src || !ctx) return;
-    try { vc.src.playbackRate.setTargetAtTime(ratio, ctx.currentTime, tc); } catch (e) {}
+    try { vc.src.playbackRate.setTargetAtTime(ratio * (vc.base || 1), ctx.currentTime, tc); } catch (e) {}
   }
 
   function set(k, v) {
@@ -187,7 +239,8 @@ const Engine = (() => {
 
   const now = () => (ctx ? ctx.currentTime : 0);
   const latency = () => ctx ? Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000) : 0;
-  const ready = () => bufs.size;
+  const ready = () => bufs.size + smp.size;
+  const recorded = () => smp.size;
 
-  return { init, unlock, play, bend, preload, ensure, set, now, latency, ready, st };
+  return { init, unlock, play, bend, preload, ensure, set, now, latency, ready, recorded, st };
 })();

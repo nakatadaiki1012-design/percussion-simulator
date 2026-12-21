@@ -222,10 +222,7 @@ const PAGES = (() => {
             { c: [0, 10, 42], s: 'perc.gong', t: 'ゴーン', roll: 1 },
           ] },
         { id: 'chimes', name: 'ウィンドチャイム', L: [1390, 760, 1], P: [690, 1300, 0.65], art: A.chimes(), img: 'chimes.png',
-          zones: Array.from({ length: 8 }, (_, i) => ({
-            r: [A.CHIME_X(i) - 17, -112, 34, A.CHIME_L(i) + 8], s: 'perc.ch' + i, gliss: 1,
-            t: i === 3 ? 'なぞる' : undefined, lp: [A.CHIME_X(3) + 17, 120],
-          })),
+          zones: [{ r: [-150, -140, 300, 270], s: 'perc.chimes', t: 'ウィンドチャイム', h: 'さわる', lp: [0, 150] }],
         },
       ],
     },

@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""本物の録音（CC0 のサンプル集）から、アプリ用の短い MP3 を作るスクリプト。
+
+使う素材（すべて CC0 = 自由に使ってよい）:
+  - Virtuosity Drums  https://github.com/sfzinstruments/virtuosity_drums
+  - VCSL              https://github.com/sgossner/VCSL
+タブラは TablaLab で使っていた録音（samples/tabla/）をそのまま使う。
+
+実行: python3 tools/build_samples.py  （ライブラリは ../sgossner/ に取得済みの前提）
+出力: samples/<楽器>/*.mp3 と js/samples-map.js
+"""
+import json, os, re, subprocess, sys
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIB = os.environ.get('SAMPLE_LIBS', '/home/user/sgossner')
+REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl'}
+SR = 44100
+_lists = {}
+
+
+def files(repo):
+    if repo not in _lists:
+        out = subprocess.run(['git', '-C', f'{LIB}/{REPOS[repo]}', 'ls-tree', '-r', '--name-only', 'HEAD'], capture_output=True, text=True, check=True).stdout
+        _lists[repo] = out.splitlines()
+    return _lists[repo]
+
+
+def fetch(repo, paths):
+    d = f'{LIB}/{REPOS[repo]}'
+    need = [p for p in paths if not os.path.exists(f'{d}/{p}')]
+    if need:
+        subprocess.run(['git', '-C', d, 'checkout', 'HEAD', '--'] + need, check=True, capture_output=True)
+    return [f'{d}/{p}' for p in paths]
+
+
+def load(path):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+
+
+def pick(repo, pattern, layers=3, rrs=2, vel_order=None):
+    """pattern は (?P<v>...) で強さ、(?P<r>...) で同じ強さの別テイクを表す正規表現"""
+    rx = re.compile(pattern)
+    groups = {}
+    for f in files(repo):
+        m = rx.search(f)
+        if not m:
+            continue
+        v = m.groupdict().get('v') or '0'
+        groups.setdefault(v, []).append((m.groupdict().get('r') or '0', f))
+    if not groups:
+        raise SystemExit(f'no match: {repo} {pattern}')
+    keys = vel_order or sorted(groups, key=lambda k: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', k)])
+    keys = [k for k in keys if k in groups]
+    if len(keys) > layers:  # 弱・中・強をまんべんなく選ぶ
+        idx = sorted({round(i * (len(keys) - 1) / (layers - 1)) for i in range(layers)}) if layers > 1 else [len(keys) - 1]
+        keys = [keys[i] for i in idx]
+    return [[f for _, f in sorted(groups[k])[:rrs]] for k in keys]
+
+
+# ── 何をどこから取るか ──
+KIT = {'kick': {'kickmic': 1.0, 'oh': 0.35, 'room': 0.3},
+       'snare': {'snaremic': 1.0, 'oh': 0.45, 'room': 0.25},
+       'tom': {'mid': 1.0, 'oh': 0.4, 'room': 0.3},
+       'cym': {'oh': 1.0, 'room': 0.3, 'mid': 0.2}}
+
+
+def kit(part, art, mics, max_s=3, **kw):
+    return dict(repo='virt', layers=pick('virt', rf'^Samples/oh/{part}/oh_{part}_{art}_vl(?P<v>\d+)(_rr(?P<r>\d+))?\.flac$', **kw), mics=KIT[mics], max_s=max_s)
+
+
+VC = lambda pat, max_s=3, **kw: dict(repo='vcsl', layers=pick('vcsl', pat, **kw), max_s=max_s)
+VP = lambda pat, max_s=3, **kw: dict(repo='virt', layers=pick('virt', pat, **kw), max_s=max_s)
+
+SPEC = {
+    # ドラムセット（Virtuosity Drums、複数マイクを混ぜる）
+    'kit.kick':  kit('kick', 'snoff', 'kick', max_s=1.2),
+    'kit.snare': kit('snare', 'center', 'snare', max_s=1.2),
+    'kit.rim':   kit('snare', 'rimshot', 'snare', max_s=1.2),
+    'kit.xstick': kit('snare', 'crossstick', 'snare', max_s=0.6),
+    'kit.hhC':   kit('hh', 'closed', 'cym', max_s=0.6),
+    'kit.hhO':   kit('hh', 'open', 'cym', max_s=2.5),
+    'kit.hhP':   kit('hh', 'pedal', 'cym', max_s=0.5),
+    'kit.tom1':  kit('htom', 'center', 'tom', max_s=2.0),
+    'kit.tom3':  kit('ltom', 'center', 'tom', max_s=2.5),
+    'kit.crash': kit('crash', 'crash', 'cym', max_s=4.5),
+    'kit.ride':  kit('ride', 'ride', 'cym', max_s=4.0),
+    'kit.bell':  kit('ride', 'bell', 'cym', max_s=4.0),
+    # ティンバレス（Virtuosity）
+    'timb.hi':   VP(r'perc/oh/timbales/timb13_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=2.0),
+    'timb.lo':   VP(r'perc/oh/timbales/timb14_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=2.0),
+    'timb.bellL': VC(r'/Cowbells/(?:[^/]+/)?Cowbell2_Normal_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
+    'timb.bellH': VC(r'/Cowbells/(?:[^/]+/)?Cowbell1_Normal_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
+    # コンガ・ボンゴ（VCSL / Virtuosity）
+    'conga.qO':  VC(r'/Conga/(?:[^/]+/)?Quinto_HitN_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.5),
+    'conga.qS':  VC(r'/Conga/(?:[^/]+/)?Quinto_HitFM1_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.0),
+    'conga.cO':  VC(r'/Conga/(?:[^/]+/)?Conga_HitN_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.5),
+    'conga.cS':  VC(r'/Conga/(?:[^/]+/)?Conga_HitFM_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.0),
+    'conga.tO':  VC(r'/Conga/(?:[^/]+/)?Tumba_HitN_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.8),
+    'conga.tS':  VC(r'/Conga/(?:[^/]+/)?Tumba_HitFM_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.0),
+    'conga.cB':  VP(r'perc/close/conga/Conga_17_HitHM1_(?P<v>\d+_\d+)_rr(?P<r>\d)_Close\.wav$', max_s=0.8, vel_order=['1_70', '71_127']),
+    'bongo.mO':  VC(r'/Bongos/(?:[^/]+/)?BongoH_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
+    'bongo.mS':  VC(r'/Bongos/(?:[^/]+/)?BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.7),
+    'bongo.hO':  VC(r'/Bongos/(?:[^/]+/)?BongoL_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
+    'bongo.hS':  VC(r'/Bongos/(?:[^/]+/)?BongoL_HitMuted2_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.7),
+    # カホン（VCSL：叩き方3種類。下で音の高さを調べてベース／スラップに振り分け）
+    'cajon.hit1': VC(r'/Cajon/(?:[^/]+/)?Cajon_hit1_(?P<v>pp|p|mp|f|fff)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'p', 'mp', 'f', 'fff'], max_s=1.0),
+    'cajon.hit2': VC(r'/Cajon/(?:[^/]+/)?Cajon_hit2_(?P<v>pp|p|mp|f|fff)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'p', 'mp', 'f', 'fff'], max_s=1.0),
+    'cajon.hit3': VC(r'/Cajon/(?:[^/]+/)?Cajon_hit3_(?P<v>pp|p|mp|f|fff)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'p', 'mp', 'f', 'fff'], max_s=1.0),
+    # 吹奏楽（VCSL）
+    'orch.bd':   VC(r'/Bass Drum 2/(?:[^/]+/)?bassdrum_hit_(?P<v>pp|mp|mf|f|ff)(?P<r>\d?)\.wav$', vel_order=['pp', 'mp', 'mf', 'f', 'ff'], layers=4, max_s=4.5),
+    'orch.bdEdge': VC(r'/Bass Drum 1/(?:[^/]+/)?BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=3.5),
+    'orch.sn':   VC(r'/Snare Drum, Rope Tension/(?:[^/]+/)?RopeSnare_hi_sn_Main_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', layers=4, max_s=1.2),
+    'orch.snRim': VC(r'/Snare Drum, Modern 3/(?:[^/]+/)?Snare4_rimshot_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.2),
+    'orch.cym':  VC(r'/Clash Cymbals 1/(?:[^/]+/)?cymbal_crash1_(?P<v>pp|mp|mf|ff)(?P<r>\d)\.wav$', vel_order=['pp', 'mp', 'mf', 'ff'], layers=4, max_s=6.0),
+    # 小物（VCSL / Virtuosity）
+    'perc.tri':  VP(r'perc/close/triangle/Triangle1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Close\.wav$', max_s=6.0),
+    'perc.triMute': VP(r'perc/close/triangle/Triangle1_HitM_v(?P<v>\d)_rr(?P<r>\d)_Close\.wav$', max_s=0.6),
+    'perc.tambHit': VC(r'/Tambourine 1/(?:[^/]+/)?Tamb1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.2),
+    'perc.tambShake': VC(r'/Tambourine 1/(?:[^/]+/)?Tamb1_Shake_rr(?P<r>\d)_Mid\.wav$', max_s=1.2),
+    'perc.shakeA': VC(r'/Shaker, Small/(?:[^/]+/)?Mid_ShakerHighFaster_Down_rr(?P<r>\d)\.wav$', max_s=0.5),
+    'perc.shakeB': VC(r'/Shaker, Small/(?:[^/]+/)?Mid_ShakerHighFaster_Up_rr(?P<r>\d)\.wav$', max_s=0.5),
+    'perc.cowbell': VC(r'/Cowbells/(?:[^/]+/)?Cowbell1_Normal_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
+    'perc.cowbellM': VC(r'/Cowbells/(?:[^/]+/)?Cowbell1_Muted_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.6),
+    'perc.agogoHi': VP(r'perc/close/agogo/Agogo_High_v(?P<v>\d)_rr(?P<r>\d)_Close\.wav$', max_s=1.5),
+    'perc.agogoLo': VP(r'perc/close/agogo/Agogo_Low_v(?P<v>\d)_rr(?P<r>\d)_Close\.wav$', max_s=1.5),
+    'perc.claves': VC(r'/Claves/(?:[^/]+/)?Claves1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.6),
+    'perc.wbHi': VP(r'perc/oh/woodblock/woodblock_hi_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6),
+    'perc.wbLo': VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6),
+    'perc.guiroTick': VC(r'/Guiro/(?:[^/]+/)?Guiro_Hit_rr(?P<r>\d)_Mid\.wav$', max_s=0.4),
+    'perc.guiroLong': VC(r'/Guiro/(?:[^/]+/)?guiro_(?P<r>long2?)\.wav$', max_s=1.5),
+    'perc.gong': VC(r'/Gong 1/(?:[^/]+/)?gong_(?P<v>p|mf|f|fff)\.wav$', vel_order=['p', 'mf', 'f', 'fff'], layers=4, max_s=9.0),
+    'perc.gongEdge': VC(r'/Gong 2/(?:[^/]+/)?hit_(?P<v>light|full)(?P<r>\d)\.mp3$', vel_order=['light', 'full'], max_s=8.0),
+    'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),
+}
+
+
+def process(spec):
+    """読み込み → マイクを混ぜる → 頭の無音を削る → 尻尾を切る。全テイクを同じ倍率で正規化して強弱を保つ"""
+    out, repo = [], spec['repo']
+    for layer in spec['layers']:
+        row = []
+        for path in layer:
+            if spec.get('mics'):
+                parts = []
+                for mic, g in spec['mics'].items():
+                    p = path.replace('Samples/oh/', f'Samples/{mic}/').replace('/oh_', f'/{mic}_')
+                    if p in files(repo):
+                        parts.append((load(fetch(repo, [p])[0]), g))
+                n = max(len(a) for a, _ in parts)
+                x = np.zeros(n)
+                for a, g in parts:
+                    x[:len(a)] += a * g
+            else:
+                x = load(fetch(repo, [path])[0])
+            row.append(x)
+        out.append(row)
+    peak = max(np.abs(x).max() for row in out for x in row) or 1
+    res = []
+    for row in out:
+        r2 = []
+        for x in row:
+            x = x * (0.89 / peak)
+            p = np.abs(x).max()
+            on = int(np.argmax(np.abs(x) > p * 0.05))
+            x = x[max(0, on - int(SR * 0.002)):]
+            env = np.convolve(np.abs(x), np.ones(512) / 512, mode='same')
+            loud = np.nonzero(env > p * 0.002)[0]
+            end = min(len(x), (loud[-1] if len(loud) else len(x)) + int(SR * 0.02), int(SR * spec.get('max_s', 3)))
+            x = x[:end].copy()
+            fade = min(int(SR * 0.04), len(x))
+            x[len(x) - fade:] *= np.linspace(1, 0, fade)
+            r2.append(x)
+        res.append(r2)
+    return res
+
+
+def centroid(x):
+    s = np.abs(np.fft.rfft(x[:SR // 4]))
+    f = np.fft.rfftfreq(len(x[:SR // 4]), 1 / SR)
+    return float((s * f).sum() / (s.sum() or 1))
+
+
+def write_mp3(x, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    pcm = np.clip(x, -1, 1).astype(np.float32).tobytes()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '112k', dst], input=pcm, check=True)
+
+
+def main():
+    only = set(sys.argv[1:])
+    result = {}
+    cajon = {}
+    for sid, spec in SPEC.items():
+        if only and sid not in only:
+            continue
+        audio = process(spec)
+        if sid.startswith('cajon.'):
+            cajon[sid] = audio
+            continue
+        result[sid] = audio
+        print(f'{sid:16s} layers={len(audio)} takes={[len(r) for r in audio]}')
+    if cajon:  # 低い音＝ベース、高い音＝スラップ、残り（弱い方）＝ゴースト
+        order = sorted(cajon, key=lambda k: centroid(cajon[k][-1][0]))
+        print('cajon centroid order', [(k, round(centroid(cajon[k][-1][0]))) for k in order])
+        result['cajon.bass'] = cajon[order[0]]
+        result['cajon.slap'] = cajon[order[-1]]
+        result['cajon.ghost'] = [cajon[order[1]][0]]
+    mp = {}
+    for sid, audio in result.items():
+        name = sid.replace('.', '/')
+        mp[sid] = []
+        for li, row in enumerate(audio):
+            paths = []
+            for ri, x in enumerate(row):
+                rel = f'samples/{name}_{li + 1}{chr(97 + ri)}.mp3'
+                write_mp3(x, os.path.join(ROOT, rel))
+                paths.append(rel)
+            mp[sid].append(paths)
+    tabla = {
+        'tabla.na': [['samples/tabla/na.mp3', 'samples/tabla/na_sharp.mp3', 'samples/tabla/tas.mp3']],
+        'tabla.tin': [['samples/tabla/na-open.mp3']],
+        'tabla.tun': [['samples/tabla/tun.mp3', 'samples/tabla/tun_2.mp3', 'samples/tabla/tun_3.mp3']],
+        'tabla.te': [['samples/tabla/te.mp3', 'samples/tabla/te_2.mp3', 'samples/tabla/te_middlefinger.mp3']],
+        'tabla.re': [['samples/tabla/re.mp3', 'samples/tabla/te_ne.mp3']],
+        'tabla.ge': [['samples/tabla/ghe.mp3', 'samples/tabla/ghe_2.mp3', 'samples/tabla/ghe_3.mp3', 'samples/tabla/ghe_4.mp3']],
+        'tabla.ka': [['samples/tabla/ke.mp3', 'samples/tabla/ke_2.mp3', 'samples/tabla/ke_3.mp3']],
+        'tabla.dha': [['samples/tabla/dhec.mp3']],
+    }
+    old = {}
+    p = os.path.join(ROOT, 'js/samples-map.js')
+    if only and os.path.exists(p):
+        old = json.loads(open(p).read().split('=', 1)[1].rstrip().rstrip(';'))
+    old.update(mp)
+    old.update(tabla)
+    with open(p, 'w') as f:
+        f.write('// 自動生成（tools/build_samples.py）。音の名前 → [強さの段階][別テイク] の録音ファイル\n')
+        f.write('const SAMPLES = ' + json.dumps(old, ensure_ascii=False, indent=1) + ';\n')
+    total = sum(os.path.getsize(os.path.join(ROOT, q)) for v in old.values() for r in v for q in r)
+    print(f'{len(old)} sounds, {sum(len(r) for v in old.values() for r in v)} files, {total / 1e6:.1f} MB')
+
+
+if __name__ == '__main__':
+    main()

@@ -297,7 +297,7 @@
     panel.hidden = false;
     setTimeout(() => {
       const l = Engine.latency();
-      $('lat').textContent = `音の準備：${Engine.ready()}種類完了 ／ この端末の出力遅延：約${l || '—'}ミリ秒`;
+      $('lat').textContent = `音の準備：${Engine.ready()}種類完了（うち本物の録音 ${Engine.recorded()}種類） ／ この端末の出力遅延：約${l || '—'}ミリ秒`;
     }, 120);
   });
   $('close').addEventListener('click', () => { panel.hidden = true; });
@@ -318,7 +318,7 @@
   // ── 音の書き出し：今のページを先に、残りは後で ──
   function preloadAll() {
     const first = page.pieces.flatMap(p => p.zones.flatMap(sounds));
-    Engine.preload(first).then(() => Engine.preload(Object.keys(SND.D)));
+    Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])]));
   }
 
   page = pageFromHash();

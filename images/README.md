@@ -1,52 +1,147 @@
-# 画像の差し替え（Gemini 用プロンプト集）
+# Gemini 画像プロンプト集
 
-このフォルダに、下の表の **ファイル名どおり** の PNG 画像を置くと、アプリの絵がその画像に変わります。
-画像がないものは今の絵（SVG）のままなので、1枚ずつ増やしていけます。
+## 考え方：楽器ごとではなく「ページごとに1枚の写真」
 
-## すべての画像に共通して付ける言葉
+今の絵がリアルに見えない一番の理由は、楽器を1つずつ真上から描いて並べているため、光の当たり方や角度がバラバラなことです。
+GarageBand のような本物っぽさを出すには、**ページ全体を1枚の写真として作る**のが一番です。
 
-> 写真のようにリアルな、スタジオ照明の、1024×1024 の正方形画像。楽器を **真上から見下ろした** 構図で、楽器が画像の中央いっぱいに収まり、外周が画像の端にぴったり接するようにしてください。背景は真っ黒。文字やロゴは入れないでください。
+- 叩く人の目線から少し見下ろした角度で、全部の楽器が1枚に写っている写真
+- 叩く場所（ヘッドの中央・ふち・リムなど）は、できた写真に合わせて Claude が後から重ねます。だから楽器の配置が多少違っても大丈夫です
+- 横長（16:9）を1枚。縦画面用（9:16）は余裕があれば
 
-（キックドラムと大太鼓（吹奏楽）だけは「真上から」ではなく「**正面から**見た」にします）
+## 使い方
 
-丸い楽器（太鼓・シンバル類）は、アプリが自動で円形に切り抜くので背景はあまり気になりません。
-四角い楽器（カホン・トライアングルなど）は背景が見えてしまうので、作った画像をこのチャットに渡してもらえれば、背景の切り抜きと位置合わせはこちらでやります。
+1. 下の「共通ルール」と、各ページのプロンプトを**つなげて** Gemini に貼る（英語のほうが指示が通りやすいので英語で書いています）
+2. 気に入るまで作り直す（下の「よくある失敗と直し方」も参考に）
+3. できた画像をこのチャットに貼る → Claude が背景処理と、叩く場所の位置合わせをしてアプリに組み込みます
 
-## ファイル名とプロンプト
+---
 
-| ファイル名 | Gemini への頼み方（共通の言葉の前に付ける） |
+## 共通ルール（毎回、各プロンプトの後ろに付ける）
+
+```
+Photorealistic studio product photograph, 16:9 landscape, 2048x1152.
+Camera at the player's position, looking down at about 55 degrees, 35mm lens.
+Everything in sharp focus from front to back (deep depth of field, f/11), no motion blur.
+Every instrument fully visible and not cropped by the frame, with a little space between instruments so they do not overlap.
+Warm key light from the upper left, soft fill, subtle rim light, realistic reflections on metal and lacquer, natural wood grain and skin texture.
+Dark, uncluttered background that fades to near-black at the edges.
+No people, no hands, no drumsticks lying on the heads, no text, no logos, no brand names, no watermark.
+```
+
+---
+
+## 1. ドラム（ファイル名：scene_kit.png）
+
+```
+A complete five-piece acoustic drum kit in deep wine-red lacquer with chrome hardware, seen from the drummer's seat.
+Left to right: hi-hat (two gold cymbals on a stand) with its foot pedal at the bottom left; snare drum (chrome shell, white coated head) in front of the drummer, slightly left;
+two rack toms mounted above the bass drum; a large floor tom on the right; the bass drum in the center back with its round front head visible;
+a gold crash cymbal high on the left, a large gold ride cymbal on the right.
+All drum heads are white coated heads, clearly visible and facing up toward the camera.
+The kit stands on a dark red Persian rug in a dim recording studio.
+```
+
+## 2. タブラ（scene_tabla.png）
+
+```
+An Indian tabla pair placed on round cloth ring cushions on a deep red patterned carpet, seen from the player's seat.
+On the left: the bayan, a large polished copper bass drum with a goatskin head and a black syahi spot placed off-center toward the back.
+On the right: the dayan, a smaller dark sheesham-wood treble drum with a goatskin head, a large round black syahi in the exact center,
+leather straps and small cylindrical wooden tuning blocks around its body.
+Both heads face upward toward the camera and fill most of the frame. Warm, intimate lighting like a concert of Indian classical music.
+```
+
+## 3. ジェンベ（scene_djembe.png）
+
+```
+A West African djembe and a dunun drum on a dark wooden stage floor, seen from above at the player's position.
+On the left, large: the djembe with a natural goatskin head (light tan with small hair fringe at the edge), white rope tuning with a diamond pattern down the carved wooden body.
+On the right: a dunun (cylindrical bass drum lying on its side, cowhide head facing the camera) with a small iron bell mounted on top of it.
+```
+
+## 4. ティンバレス（scene_timbales.png）
+
+```
+A pair of Latin timbales on a chrome stand, seen from the player's position.
+The smaller drum (13 inch) on the left and the larger drum (14 inch) on the right, both with polished chrome shells and white heads facing up.
+Two black cowbells mounted on a bar between and above the drums, the left cowbell larger than the right.
+```
+
+## 5. コンガ・ボンゴ（scene_conga.png）
+
+```
+Three wooden conga drums standing in a row, seen from the player's position: quinto (smallest) on the left, conga in the middle, tumba (largest) on the right.
+Natural honey-colored wood staves, chrome rims and tuning lugs, natural rawhide heads facing up.
+In front of them, at the bottom center: a pair of wooden bongos (small drum on the left, larger on the right) joined by a center block.
+```
+
+## 6. カホン（scene_cajon.png）
+
+```
+A Peruvian cajon (wooden box drum) seen from straight in front at the player's eye level, standing on a dark wooden floor.
+The front playing surface (tapa) is a light birch plywood panel with visible wood grain and small screws in the corners, framed by darker walnut sides.
+The cajon fills the center of the frame vertically.
+```
+
+## 7. 大太鼓・小太鼓（scene_orch.png）
+
+```
+Concert percussion for a Japanese school brass band, on a dark stage.
+On the left, very large: a concert bass drum on a wooden cradle stand, standing upright so its big white calfskin-style head faces the camera, dark wooden hoops with many chrome tension rods.
+On the right, lower: a concert snare drum on a stand with a white coated head facing up and a chrome shell.
+Upper right: a pair of hand-held clash cymbals with leather straps, shown side by side facing the camera.
+```
+
+## 8. 和太鼓（scene_wa.png）
+
+```
+A Japanese taiko set on a polished hinoki wooden stage, dramatic warm spotlight, seen from the player's position.
+On the left, very large: an odaiko (great drum) on a tilted wooden stand, its cowhide head facing the camera, keyaki wood body with two rows of large brass tacks around the head.
+In the center: a nagado-daiko (medium barrel drum) on a slanted stand, cowhide head facing the camera, brass tacks.
+On the right: a shime-daiko (small tightly-tuned drum) on a low stand, white head, black lacquered frame, tightened with orange-yellow ropes in a zigzag pattern.
+Upper right: an atarigane (small brass hand gong used in Japanese festivals) with a red cord.
+```
+
+## 9. トライアングル・小物（scene_perc.png）
+
+```
+A collection of small hand percussion instruments neatly arranged on a dark velvet cloth on a table, seen from above at about 70 degrees,
+laid out in a clear grid with space between each item:
+top row: a steel triangle hanging from a clip with its beater, a wooden tambourine with brass jingles, a black cowbell, a pair of brass agogo bells;
+middle row: two rosewood claves, two wooden temple-style woodblocks (high and low), a gourd guiro with its scraper;
+bottom row: a metal tube shaker, Japanese hyoshigi (two wooden clappers tied with a red cord), a small bronze gong hanging in a wooden frame, a wind chime (mark tree) with hanging silver bars.
+```
+
+---
+
+## 縦画面用を作るとき
+
+共通ルールの `16:9 landscape, 2048x1152` を `9:16 portrait, 1152x2048` に変え、各プロンプトの最後に次を足します。
+
+```
+Arrange the instruments vertically to fit a tall phone screen, keeping every instrument fully visible.
+```
+
+## よくある失敗と直し方（Gemini への追加の頼み方）
+
+| 失敗 | 追加で頼む言葉 |
 |---|---|
-| kick.png | 深い赤のラッカー仕上げのバスドラム。正面から見た黒いフロントヘッド、クロームの金具 |
-| snare.png | クロームシェルのスネアドラム、白いコーテッドヘッド、ストレイナー付き |
-| tom.png | 深い赤のラッカーのタムタム、白いコーテッドヘッド、クロームのフープ |
-| floortom.png | 深い赤のラッカーのフロアタム、白いコーテッドヘッド |
-| hihat.png | 金色のブロンズのハイハットシンバル、中央にクラッチ |
-| crash.png | 金色のブロンズのクラッシュシンバル、細かい旋盤の溝 |
-| ride.png | 金色のブロンズのライドシンバル、大きめのベル |
-| dayan.png | インドのタブラのダヤン（木製胴）、中央に黒い墨（シャヒ）、革ひもの張り |
-| bayan.png | インドのタブラのバーヤン（銅の胴）、少しずれた位置に黒い墨 |
-| djembe.png | 西アフリカのジェンベ、ヤギ皮のヘッド、白いロープの締め |
-| dunun.png | 西アフリカのドゥンドゥン（牛皮のヘッド）と上に取り付けた鉄のベル |
-| timbal_hi.png | ティンバレス（小）、クロームのシェル、白いヘッド |
-| timbal_lo.png | ティンバレス（大）、クロームのシェル、白いヘッド |
-| cowbell.png | 黒いスチールのカウベル（これだけ正面から見た図） |
-| quinto.png / conga.png / tumba.png | 木製のコンガ、生皮のヘッド、クロームのフープとラグ（3つとも同じ頼み方でOK） |
-| bongos.png | 木製のボンゴ（大小2つが連結）、生皮のヘッド |
-| cajon.png | 木製のカホンを正面から見た図、明るい木目の打面、四隅のネジ |
-| concert_bassdrum.png | 吹奏楽用の大きなコンサートバスドラム、正面から、白いヘッド、こげ茶の木のフープ |
-| concert_snare.png | 吹奏楽用の小太鼓（コンサートスネア）、白いヘッド、クロームシェル |
-| crash_cymbals.png | 吹奏楽の合わせシンバル2枚（革のストラップ付き）を正面から |
-| odaiko.png | 和太鼓の大太鼓（おおだいこ）、牛皮の打面、金色の鋲が2列、けやきの胴 |
-| nagado.png | 和太鼓の長胴太鼓、牛皮の打面、金色の鋲、けやきの胴 |
-| shime.png | 締め太鼓、白い打面、黒い枠、黄色い紐の締め |
-| atarigane.png | 祭りの当たり鉦（チャンチキ）、真鍮の皿、赤い紐 |
-| triangle.png | 銀色のスチールのトライアングル、上から紐で吊るした図（正面から） |
-| tambourine.png | 木枠のタンバリン、金色のジングル5組 |
-| claves.png | ローズウッドのクラベス2本を交差させた図 |
-| woodblock.png | 木製のウッドブロック大小2つ |
-| guiro.png | ひょうたん製のギロ（横長）と木の棒 |
-| agogo.png | 真鍮のアゴゴベル（大小2つ） |
-| shaker.png | 銀色の筒型シェイカー（ガンザ） |
-| hyoshigi.png | 拍子木（ひのきの角材2本、赤い紐） |
-| gong.png | 木枠に吊るした銅鑼（ゴング） |
-| chimes.png | 木のバーから吊るされた銀色のウィンドチャイム8本 |
+| 楽器が画面の端で切れている | `Zoom out a little so every instrument is fully inside the frame.` |
+| 文字やロゴが入った | `Remove all text and logos from the drum heads and shells.` |
+| ヘッドが横向きで叩く面が見えない | `Tilt the drums so the heads face up toward the camera.` |
+| 奥がボケている | `Make everything sharp, no background blur.` |
+| 人や手が写っている | `Remove the person and hands, show only the instruments.` |
+| 楽器が重なっている | `Spread the instruments apart so none of them overlap.` |
+| 明るすぎて安っぽい | `Darker, moodier studio lighting with warm highlights.` |
+
+## 1枚の写真がうまくいかないときの予備（楽器ごと）
+
+どうしてもまとまらないときは、楽器ごとに作る方法も使えます（今のアプリはこちらにも対応済み）。
+
+```
+Photorealistic product photo of [楽器の説明], seen from directly above, perfectly centered, the instrument's outer edge touching the edges of a square 1024x1024 frame,
+pure black background, even studio lighting, sharp focus, no text, no logos, no hands.
+```
+
+ファイル名は `kick.png`、`snare.png`、`djembe.png`、`odaiko.png` などです（全一覧は `js/pages.js` の `img:` の部分）。

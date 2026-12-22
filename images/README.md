@@ -205,6 +205,16 @@ Traditional Japanese percussion instruments neatly arranged on a dark red felt c
 Arrange the instruments vertically to fit a tall phone screen, keeping every instrument fully visible.
 ```
 
+## 22. 要塞ドラム（大型ドラムセット）　scene_fort.jpg　← まだ
+
+```
+Photorealistic wide landscape photo (16:9) of a huge "fortress" style rock drum kit in a dark recording studio, seen from the front and slightly above (drummer's audience view), the whole kit fully inside the frame with a little floor visible around it.
+The kit: two bass drums side by side (double kick, front heads facing the camera, no logos), one snare drum in the center, six rack toms in an arc above the bass drums from small (left) to large (right), two floor toms on the right, a hi-hat on the left,
+and many cymbals on stands around the top: two crash cymbals, one china cymbal (upturned edge), one splash cymbal, one large ride cymbal on the right, one stack cymbal, plus a cowbell mounted on the bass drum.
+Deep wine-red sparkle drum shells with chrome hardware, white coated drum heads facing up toward the camera so the playing surfaces are clearly visible, cymbals clearly separated from each other and not overlapping the drum heads.
+Warm moody studio lighting, sharp focus everywhere, no person, no hands, no sticks, no text, no logos.
+```
+
 ## よくある失敗と直し方（Gemini への追加の頼み方）
 
 | 失敗 | 追加で頼む言葉 |

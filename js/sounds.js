@@ -424,5 +424,21 @@ const SND = (() => {
   def('sb.cuicaHi', 0.5, cuica(520, 980, 0.26, 0.55), { rv: 0.2, trim: 0.55 });
   def('sb.cuicaLo', 0.6, cuica(330, 235, 0.3, 0.4), { rv: 0.2, trim: 0.6 });
 
+  // ───────── 日本：おりん（お椀の形の鐘。うなりながら長く響く） ─────────
+  const RIN_R = [1, 2.71, 5.06, 8.0, 11.6];
+  const rin = (f0, len) => (c, o, t, v) => {
+    RIN_R.forEach((r, i) => {
+      const d = len / (1 + i * 1.35), p = [1, 0.55, 0.3, 0.16, 0.08][i] * (i ? 0.6 + 0.5 * v : 1);
+      // 少しずれた2つの音を重ねて「ウォンウォン」とうならせる
+      tone(c, o, t, { f: f0 * r, a: 0.002, p: p * 0.5, d });
+      tone(c, o, t, { f: f0 * r * (1 + 0.0035 / (1 + i)), a: 0.002, p: p * 0.5, d: d * 0.95 });
+    });
+    noise(c, o, t, { f: f0 * 6, q: 2, p: 0.25 * v, d: 0.004 });
+  };
+  def('jp.rinL', 12, rin(520, 2.4), { rv: 0.35, trim: 0.5, group: 'rinL' });
+  def('jp.rinS', 9, rin(980, 1.7), { rv: 0.35, trim: 0.42, group: 'rinS' });
+  def('jp.rinMute', 0.3, (c, o, t) => { noise(c, o, t, { type: 'lowpass', f: 800, p: 0.05, d: 0.02 }); }, { group: 'rinL', trim: 0.3 });
+  def('jp.rinMuteS', 0.3, (c, o, t) => { noise(c, o, t, { type: 'lowpass', f: 800, p: 0.05, d: 0.02 }); }, { group: 'rinS', trim: 0.3 });
+
   return { D, setNoise };
 })();

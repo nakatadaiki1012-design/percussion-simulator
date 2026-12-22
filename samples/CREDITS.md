@@ -35,3 +35,12 @@
 - ガンザ：VCSL Shaker, Large ／ ヘコヘコ：VCSL Guiro を高くしたもの ／ アピート：VCSL Ball Whistle
 - アゴゴ：Virtuosity Drums（小物ページと同じ）
 - クイーカ：録音がないので合成音
+
+## 日本の打楽器（2026-12）
+
+専用の自由に使える録音が見つからなかったので、近い楽器の録音（VCSL・Virtuosity Drums、どちらも CC0）を加工しています。
+
+- 小鼓：VCSL Bongos を低くしたもの ／ 大鼓：VCSL Bongos（ミュート）を高くし、硬い当たり音を足したもの
+- 木魚：Virtuosity Drums のウッドブロックを低くしたもの
+- 神楽鈴：VCSL Sleigh Bells ／ チャッパ：VCSL Finger Cymbals を低くしたもの
+- おりん：録音がないので合成音

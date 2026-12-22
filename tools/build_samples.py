@@ -265,6 +265,19 @@ SPEC = {
     'sb.recoTick': dict(VC(r'/Guiro/(?:[^/]+/)?Guiro_Hit_rr(?P<r>\d)_Mid\.wav$', max_s=0.3), post=shaped(rate=1.4)),
     'sb.apito': VC(r'/Ball Whistle/Main_BallWhistle_(?P<r>Short)-001\.wav$', max_s=1.0),
     'sb.apitoL': VC(r'/Ball Whistle/Main_BallWhistle_(?P<r>Long)-001\.wav$', max_s=3.0),
+    # 日本の打楽器（専用の録音が無いので、近い楽器の録音を加工する。おりんは合成音）
+    'jp.kotsuPon': dict(VC(r'/Bongos/BongoH_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.2), post=shaped(rate=0.74)),
+    'jp.kotsuTa': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4), post=shaped(rate=0.9, tau=0.04)),
+    'jp.ookawa': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.6),
+                      post=taiko(rate=1.35, click=0.8, drive=2.2, tau=0.07, freqs=(1750, 2700, 4100))),
+    'jp.ookawaS': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4),
+                       post=taiko(rate=1.2, click=0.4, drive=1.5, tau=0.045, freqs=(1600, 2500, 3800))),
+    'jp.mokuL': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.9), post=shaped(rate=0.3, tau=0.12)),
+    'jp.mokuS': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.7), post=shaped(rate=0.45, tau=0.09)),
+    'jp.suzu': dict(VC(r'/Sleigh Bells/Sleighbells_Hit_rr(?P<r>\d)_Mid\.wav$', max_s=1.5), post=shaped(rate=1.15)),
+    'jp.suzuShake': dict(VC(r'/Sleigh Bells/sleighbell(?P<r>[12])_shake1\.wav$', max_s=1.6), post=shaped(rate=1.15)),
+    'jp.chappa': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=4.0), post=shaped(rate=0.55)),
+    'jp.chappaM': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=0.5), post=shaped(rate=0.55, tau=0.07)),
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),
 }
 

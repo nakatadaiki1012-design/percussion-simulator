@@ -1818,5 +1818,111 @@ const SAMPLES = {
   [
    "samples/sb/apitoL_1a.mp3"
   ]
+ ],
+ "jp.kotsuPon": [
+  [
+   "samples/jp/kotsuPon_1a.mp3",
+   "samples/jp/kotsuPon_1b.mp3"
+  ],
+  [
+   "samples/jp/kotsuPon_2a.mp3",
+   "samples/jp/kotsuPon_2b.mp3"
+  ],
+  [
+   "samples/jp/kotsuPon_3a.mp3",
+   "samples/jp/kotsuPon_3b.mp3"
+  ]
+ ],
+ "jp.kotsuTa": [
+  [
+   "samples/jp/kotsuTa_1a.mp3",
+   "samples/jp/kotsuTa_1b.mp3"
+  ],
+  [
+   "samples/jp/kotsuTa_2a.mp3",
+   "samples/jp/kotsuTa_2b.mp3"
+  ],
+  [
+   "samples/jp/kotsuTa_3a.mp3",
+   "samples/jp/kotsuTa_3b.mp3"
+  ]
+ ],
+ "jp.ookawa": [
+  [
+   "samples/jp/ookawa_1a.mp3",
+   "samples/jp/ookawa_1b.mp3"
+  ],
+  [
+   "samples/jp/ookawa_2a.mp3",
+   "samples/jp/ookawa_2b.mp3"
+  ],
+  [
+   "samples/jp/ookawa_3a.mp3",
+   "samples/jp/ookawa_3b.mp3"
+  ]
+ ],
+ "jp.ookawaS": [
+  [
+   "samples/jp/ookawaS_1a.mp3",
+   "samples/jp/ookawaS_1b.mp3"
+  ],
+  [
+   "samples/jp/ookawaS_2a.mp3",
+   "samples/jp/ookawaS_2b.mp3"
+  ],
+  [
+   "samples/jp/ookawaS_3a.mp3",
+   "samples/jp/ookawaS_3b.mp3"
+  ]
+ ],
+ "jp.mokuL": [
+  [
+   "samples/jp/mokuL_1a.mp3",
+   "samples/jp/mokuL_1b.mp3"
+  ],
+  [
+   "samples/jp/mokuL_2a.mp3",
+   "samples/jp/mokuL_2b.mp3"
+  ],
+  [
+   "samples/jp/mokuL_3a.mp3",
+   "samples/jp/mokuL_3b.mp3"
+  ]
+ ],
+ "jp.mokuS": [
+  [
+   "samples/jp/mokuS_1a.mp3",
+   "samples/jp/mokuS_1b.mp3"
+  ],
+  [
+   "samples/jp/mokuS_2a.mp3",
+   "samples/jp/mokuS_2b.mp3"
+  ],
+  [
+   "samples/jp/mokuS_3a.mp3",
+   "samples/jp/mokuS_3b.mp3"
+  ]
+ ],
+ "jp.suzu": [
+  [
+   "samples/jp/suzu_1a.mp3",
+   "samples/jp/suzu_1b.mp3"
+  ]
+ ],
+ "jp.suzuShake": [
+  [
+   "samples/jp/suzuShake_1a.mp3",
+   "samples/jp/suzuShake_1b.mp3"
+  ]
+ ],
+ "jp.chappa": [
+  [
+   "samples/jp/chappa_1a.mp3"
+  ]
+ ],
+ "jp.chappaM": [
+  [
+   "samples/jp/chappaM_1a.mp3"
+  ]
  ]
 };

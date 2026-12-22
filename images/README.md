@@ -1,6 +1,6 @@
 # Gemini 画像プロンプト集
 
-> **今の状況**：全20ページの写真（`scene_*.jpg`）を組み込み済み。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
+> **今の状況**：全20ページの写真（`scene_*.jpg`）を組み込み済み。まだ写真がないのは「21. 日本の打楽器」だけ。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
 > 鍵盤の写真は、手前の列を白鍵、奥の列を黒鍵として左から順に音を割り当てています（Gemini の写真は本物と黒鍵の並びが少し違うことがあります）。
 > 写真の位置合わせは `js/scenes.js` に書いてあります。写真を作り直したら、位置も合わせ直す必要があります。
 
@@ -185,6 +185,14 @@ Eleven small percussion instruments neatly laid out on a dark velvet cloth: a pa
 
 ```
 A Brazilian samba percussion set arranged on a dark wooden stage, all heads facing up toward the camera: two large surdo bass drums with silver shells on the left, a caixa snare drum and a repinique drum in the middle, a cuica friction drum, a pandeiro with metal jingles, a small tamborim with its thin stick, a double agogo bell, a metal ganza shaker tube, a metal reco-reco spring scraper, and a samba whistle (apito) on the right.
+```
+
+---
+
+## 21. 日本の打楽器（scene_jp.jpg）← まだ
+
+```
+Traditional Japanese percussion instruments neatly arranged on a dark red felt cloth over a wooden stage, seen from above at an angle, every instrument separated with space between them: a kotsuzumi shoulder drum with orange-red cords and its skin head facing up, an otsuzumi hip drum with pale cream head and cords facing up, two red-lacquered round wooden mokugyo temple blocks (one large, one small) on small cushions, two brass rin singing bowls (one large, one small) on red cushions with their openings facing up, a kagura suzu bell tree with golden bells on a wooden handle with colored ribbons, and a pair of small bronze chappa hand cymbals with red cords.
 ```
 
 ---

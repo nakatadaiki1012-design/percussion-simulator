@@ -17,6 +17,7 @@ const TOOLS = (() => {
     [/^(timp|mar|xyl|vib|glk|tb|bal|slit)\./, 'mallet'],
     [/^dar\.doum/, 'palm'], [/^(dar|fd)\./, 'hand'],
     [/^sb\.surdo/, 'mallet'], [/^sb\.(caixa|repi$|repiRim|tamb|reco)/, 'stick'], [/^sb\.(repiSlap|pand|cuica)/, 'hand'], [/^sb\./, null],
+    [/^jp\.(kotsu|ookawa)/, 'hand'], [/^jp\.(moku|rin[LS])/, 'mallet'], [/^jp\./, null],
     [/^p2\.(cabHit|sleighHit|btree)/, 'hand'], [/^p2\.(brake|anvil)/, 'stick'],
   ];
   function kindFor(sid) {

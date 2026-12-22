@@ -4,6 +4,8 @@
 使う素材（すべて CC0 = 自由に使ってよい）:
   - Virtuosity Drums  https://github.com/sfzinstruments/virtuosity_drums
   - VCSL              https://github.com/sgossner/VCSL
+  - VSCO-2-CE         https://github.com/sgossner/VSCO-2-CE （../ext/ に取得）
+  - Don-Key Salsa Perc https://github.com/manueljcamargop/donkey-salsa-perc （../ext/ に取得、サンプルは CC0）
 タブラは TablaLab で使っていた録音（samples/tabla/）をそのまま使う。
 
 実行: python3 tools/build_samples.py  （ライブラリは ../sgossner/ に取得済みの前提）
@@ -14,7 +16,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.environ.get('SAMPLE_LIBS', '/home/user/sgossner')
-REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl', 'wp': 'world-percussion'}
+REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl', 'wp': 'world-percussion',
+         'dsp': '../ext/donkey-salsa-perc', 'vsco': '../ext/VSCO-2-CE'}
 SR = 44100
 _lists = {}
 
@@ -82,6 +85,8 @@ def pitched(prefix, pat, notes, max_s=3, vel_order=None, **kw):
     return out
 
 
+DS = lambda pat, max_s=2, **kw: dict(repo='dsp', layers=pick('dsp', pat, **kw), max_s=max_s)
+VS = lambda pat, max_s=2, **kw: dict(repo='vsco', layers=pick('vsco', pat, **kw), max_s=max_s)
 WP = lambda pat, max_s=2, **kw: dict(repo='wp', layers=[[f for f in files('wp') if re.search(pat, f)]], auto=True, max_s=max_s, **kw)
 
 
@@ -133,7 +138,7 @@ def shaped(rate=1.0, tau=None):
 
 
 
-def layered(rate, other, og=0.6, orate=1.0):
+def layered(rate, other, og=0.6, orate=1.0, tau=None):
     """録音に、別の録音の当たり音を重ねる（拍子木：クラベスの響き＋木の当たり）"""
     def post(x, li, nl):
         x = resample(x, rate)
@@ -144,6 +149,9 @@ def layered(rate, other, og=0.6, orate=1.0):
         out = x.copy()
         n = min(len(y), len(out) - a)
         out[a:a + n] += y[:n]
+        if tau:
+            t = np.arange(len(out)) / SR
+            out = out * np.exp(-np.maximum(0, t - a / SR) / tau)
         return out
     return post
 
@@ -295,6 +303,25 @@ SPEC = {
     'jp.chappa': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=4.0), post=shaped(rate=0.55)),
     'jp.chappaM': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=0.5), post=shaped(rate=0.55, tau=0.07)),
     # 拍子木：クラベスを低くして響きを出し、木の当たり音を重ねる
+    # ── 電子音だったものを本物の録音に置き換え ──
+    # ジェンベ：VSCO-2-CE の民族太鼓（手で叩いた録音）とコンガのスラップ
+    'djembe.bass': dict(VS(r'/giant/hand/EthnicLargeHand_hit_(?P<v>pp|mp|ff)_(?P<r>\d)\.wav$', vel_order=['pp', 'mp', 'ff'], max_s=1.2), post=shaped(rate=0.78)),
+    'djembe.tone': dict(VS(r'/congo/open/ethnicHighOpen_hit_(?P<v>f)_(?P<r>\d)\.wav$', max_s=0.9), post=shaped(rate=1.45)),
+    'djembe.slap': dict(DS(r'/quinto_slap_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6), post=shaped(rate=1.25, tau=0.12)),
+    # ドゥンドゥン：大きな民族太鼓をスティックで叩いた録音
+    'djembe.dunO': dict(VS(r'/giant/sticks/EthnicLargeSticks_hit_(?P<v>pp|mf|fff)_(?P<r>\d)\.wav$', vel_order=['pp', 'mf', 'fff'], max_s=1.8), post=shaped(rate=0.85)),
+    'djembe.dunM': dict(VS(r'/giant/sticks/EthnicLargeSticks_hit_(?P<v>pp|mf|fff)_(?P<r>\d)\.wav$', vel_order=['pp', 'mf', 'fff'], max_s=0.5), post=shaped(rate=0.85, tau=0.06)),
+    'djembe.bell': dict(DS(r'/campana_bongo_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.2), post=shaped(rate=0.92)),
+    # ティンバレス：リムショットとパイラ（胴を叩く）
+    'timb.hiRim': dict(DS(r'/timb_rim_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.6), post=shaped(rate=1.1)),
+    'timb.loRim': dict(DS(r'/timb_rim_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.8), post=shaped(rate=0.86)),
+    'timb.paila': DS(r'/cascara_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6),
+    # コンガ：手のひらで低音（ベース）
+    'conga.qB': dict(DS(r'/tumba_mute_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6), post=shaped(rate=1.18)),
+    'conga.tB': dict(DS(r'/tumba_mute_v(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6), post=shaped(rate=0.95)),
+    # りん：VCSL のハンドチャイム（金属を打った長い響き）＋ネパールの鈴の当たり音
+    'jp.rinL': dict(VC(r'/Hand Chimes/sus_C4_r(?P<r>\d+)_main\.wav$', max_s=6), post=layered(0.995, 'Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav', og=0.35, orate=0.5)),
+    'jp.rinS': dict(VC(r'/Hand Chimes/sus_C5_r(?P<r>\d+)_main\.wav$', max_s=5), post=layered(0.94, 'Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav', og=0.3, orate=0.8)),
     'perc.hyoshigi': dict(VC(r'/Claves/Claves1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
                           post=layered(0.68, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.55)),
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),

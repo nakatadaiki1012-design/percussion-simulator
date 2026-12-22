@@ -46,3 +46,8 @@
 - おりん：録音がないので合成音
 
 - 拍子木：VCSL のクラベス（低く加工）＋木の当たり音（Woodblock）を重ねたもの（CC0）
+
+## 電子音から置き換えた録音（すべて CC0 / パブリックドメイン）
+- ジェンベ（ベース・トーン）、ドゥンドゥン：VSCO-2-CE（https://github.com/sgossner/VSCO-2-CE）の民族太鼓の録音を加工
+- ジェンベのスラップ・ベル、ティンバレスのリム・パイラ、コンガのベース：Don-Key Salsa Perc の同梱サンプル（https://github.com/manueljcamargop/donkey-salsa-perc、元は VCSL / Virtuosity Drums、CC0）
+- りん：VCSL のハンドチャイム＋ネパールの鈴を重ねたもの

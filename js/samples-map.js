@@ -1935,5 +1935,130 @@ const SAMPLES = {
   [
    "samples/perc/hyoshigi_3a.mp3"
   ]
+ ],
+ "djembe.bass": [
+  [
+   "samples/djembe/bass_1a.mp3",
+   "samples/djembe/bass_1b.mp3"
+  ],
+  [
+   "samples/djembe/bass_2a.mp3",
+   "samples/djembe/bass_2b.mp3"
+  ],
+  [
+   "samples/djembe/bass_3a.mp3",
+   "samples/djembe/bass_3b.mp3"
+  ]
+ ],
+ "djembe.tone": [
+  [
+   "samples/djembe/tone_1a.mp3",
+   "samples/djembe/tone_1b.mp3"
+  ]
+ ],
+ "djembe.slap": [
+  [
+   "samples/djembe/slap_1a.mp3",
+   "samples/djembe/slap_1b.mp3"
+  ],
+  [
+   "samples/djembe/slap_2a.mp3",
+   "samples/djembe/slap_2b.mp3"
+  ]
+ ],
+ "djembe.dunO": [
+  [
+   "samples/djembe/dunO_1a.mp3"
+  ],
+  [
+   "samples/djembe/dunO_2a.mp3",
+   "samples/djembe/dunO_2b.mp3"
+  ],
+  [
+   "samples/djembe/dunO_3a.mp3"
+  ]
+ ],
+ "djembe.dunM": [
+  [
+   "samples/djembe/dunM_1a.mp3"
+  ],
+  [
+   "samples/djembe/dunM_2a.mp3",
+   "samples/djembe/dunM_2b.mp3"
+  ],
+  [
+   "samples/djembe/dunM_3a.mp3"
+  ]
+ ],
+ "djembe.bell": [
+  [
+   "samples/djembe/bell_1a.mp3"
+  ],
+  [
+   "samples/djembe/bell_2a.mp3"
+  ],
+  [
+   "samples/djembe/bell_3a.mp3"
+  ]
+ ],
+ "timb.hiRim": [
+  [
+   "samples/timb/hiRim_1a.mp3",
+   "samples/timb/hiRim_1b.mp3"
+  ],
+  [
+   "samples/timb/hiRim_2a.mp3",
+   "samples/timb/hiRim_2b.mp3"
+  ]
+ ],
+ "timb.loRim": [
+  [
+   "samples/timb/loRim_1a.mp3",
+   "samples/timb/loRim_1b.mp3"
+  ],
+  [
+   "samples/timb/loRim_2a.mp3",
+   "samples/timb/loRim_2b.mp3"
+  ]
+ ],
+ "timb.paila": [
+  [
+   "samples/timb/paila_1a.mp3",
+   "samples/timb/paila_1b.mp3"
+  ],
+  [
+   "samples/timb/paila_2a.mp3",
+   "samples/timb/paila_2b.mp3"
+  ]
+ ],
+ "conga.qB": [
+  [
+   "samples/conga/qB_1a.mp3",
+   "samples/conga/qB_1b.mp3"
+  ],
+  [
+   "samples/conga/qB_2a.mp3",
+   "samples/conga/qB_2b.mp3"
+  ]
+ ],
+ "conga.tB": [
+  [
+   "samples/conga/tB_1a.mp3",
+   "samples/conga/tB_1b.mp3"
+  ],
+  [
+   "samples/conga/tB_2a.mp3",
+   "samples/conga/tB_2b.mp3"
+  ]
+ ],
+ "jp.rinL": [
+  [
+   "samples/jp/rinL_1a.mp3"
+  ]
+ ],
+ "jp.rinS": [
+  [
+   "samples/jp/rinS_1a.mp3"
+  ]
  ]
 };

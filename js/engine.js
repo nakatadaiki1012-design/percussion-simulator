@@ -14,7 +14,7 @@ const Engine = (() => {
     'perc.shakeA': 0.6, 'perc.shakeB': 0.6, 'perc.wbHi': 0.6, 'perc.wbLo': 0.6, 'perc.guiroTick': 0.55, 'perc.guiroLong': 0.55, 'orch.cym': 0.65,
     'wa.kane': 0.42, 'wa.kaneMute': 0.42, 'wa.odaikoFuchi': 0.7, 'wa.nagadoFuchi': 0.7, 'wa.shimeFuchi': 0.6, 'wa.odaiko': 0.95, 'wa.nagado': 0.9 };
   // 録音がない音は、別の録音の高さを変えて使う
-  const ALIAS = { 'kit.tom2': ['kit.tom1', 0.84], 'conga.qB': ['conga.cB', 1.12], 'conga.tB': ['conga.cB', 0.88] };
+  const ALIAS = { 'kit.tom2': ['kit.tom1', 0.84] };
   const META = { 'perc.chimes': { rv: 0.35 }, 'tabla.re': { rv: 0.12 }, 'tabla.dha': { rv: 0.15 } };
   const lastRR = new Map();
   const pending = new Map();   // id -> Promise

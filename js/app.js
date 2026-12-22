@@ -436,6 +436,15 @@
     return null;
   }
   window.APP = {
+    // 今のページで鳴らせる音の一覧（マス目の行に使う）
+    soundList() {
+      const out = [], seen = new Set();
+      items.forEach(it => (it.zones || []).forEach(z => {
+        if (z.pedal || z.step || !z.s) return;
+        sounds(z).forEach(sid => { if (!seen.has(sid)) { seen.add(sid); out.push({ sid, label: (z.t || sid).replace(/（.*?）/g, '') }); } });
+      }));
+      return out;
+    },
     hit(sid, vel, when) {
       const hz = findZone(sid);
       if (!hz) { Engine.play(sid, vel, { when }); return; }

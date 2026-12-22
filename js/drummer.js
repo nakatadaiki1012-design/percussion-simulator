@@ -130,8 +130,12 @@ const DRUMMER = (() => {
     ] },
   ];
 
-  const st = Object.assign({ style: 'rock8', bpm: 0, inten: 0.5, cx: 0.4, fills: true }, JSON.parse(localStorage.getItem('drummer') || '{}'));
+  const st = Object.assign({ style: 'rock8', bpm: 0, inten: 0.5, cx: 0.4, fills: true, mode: 'auto', gbpm: 100 }, JSON.parse(localStorage.getItem('drummer') || '{}'));
   const save = () => localStorage.setItem('drummer', JSON.stringify(st));
+  // マス目：ページごとに保存。rows = [{ sid, label }], cells[行][マス] = 0（なし）/1（普通）/2（強く）
+  const GRIDS = JSON.parse(localStorage.getItem('grids') || '{}');
+  const saveGrids = () => localStorage.setItem('grids', JSON.stringify(GRIDS));
+  const STEPS = 16;
   let playing = false, timer = null, nextT = 0, step = 0, bar = 0, cur = null, pageId = null;
 
   const stylesFor = pid => {
@@ -140,7 +144,7 @@ const DRUMMER = (() => {
     return { own, any };
   };
   const styleById = id => STYLES.find(s => s.id === id) || STYLES[0];
-  const tempo = () => st.bpm || styleById(st.style).bpm;
+  const tempo = () => (st.mode === 'grid' ? st.gbpm : st.bpm || styleById(st.style).bpm);
 
   const VEL = { X: 1, x: 0.78, o: 0.55, c: 0.7, C: 0.7, g: 0.28 };
   function plays(ch) {
@@ -179,7 +183,21 @@ const DRUMMER = (() => {
     return out.map(([k, sid, v]) => [k, sid, v, at]);
   }
 
+  function tickGrid() {
+    const now = Engine.now(), g = grid(), dur = 60 / tempo() / 4;
+    while (nextT < now + 0.12) {
+      g.rows.forEach((r, k) => {
+        const v = g.cells[k][step];
+        if (v) APP.hit(r.sid, human(v === 2 ? 1 : 0.7), nextT);
+      });
+      const col = step, ms = Math.max(0, (nextT - Engine.now()) * 1000);
+      setTimeout(() => showHead(col), ms);
+      step = (step + 1) % STEPS;
+      nextT += dur;
+    }
+  }
   function tick() {
+    if (st.mode === 'grid') return tickGrid();
     const now = Engine.now();
     const s = cur, n = s.steps || 16, per = s.beat || 4;
     const dur = 60 / tempo() / per;
@@ -204,6 +222,13 @@ const DRUMMER = (() => {
 
   async function start() {
     Engine.unlock();
+    if (st.mode === 'grid') {
+      await Engine.preload(grid().rows.map(r => r.sid));
+      playing = true; step = 0; bar = 0; nextT = Engine.now() + 0.08;
+      clearInterval(timer); timer = setInterval(tick, 25);
+      render();
+      return;
+    }
     cur = styleById(st.style);
     const ids = new Set(cur.lanes.flatMap(([sid, , o]) => [sid, o && o.loud, o && o.soft].filter(Boolean)));
     if (cur.fill) {
@@ -215,13 +240,76 @@ const DRUMMER = (() => {
     clearInterval(timer); timer = setInterval(tick, 25);
     render();
   }
-  function stop() { playing = false; clearInterval(timer); render(); }
+  function stop() { playing = false; clearInterval(timer); showHead(-1); render(); }
+
+  // ── マス目 ──
+  const label = sid => { const f = APP.soundList().find(x => x.sid === sid); return f ? f.label : sid.split('.').pop(); };
+  function fromStyle(sty) {
+    const rows = [], cells = [];
+    sty.lanes.forEach(([sid, pat]) => {
+      if (rows.some(r => r.sid === sid)) return;
+      const n = sty.steps || 16;
+      rows.push({ sid, label: label(sid) });
+      cells.push(Array.from({ length: STEPS }, (_, k) => {
+        if (n !== STEPS) return 0;
+        const ch = pat[k % pat.length];
+        return ch === 'X' ? 2 : 'xocC'.includes(ch) ? 1 : 0;
+      }));
+    });
+    return { rows, cells };
+  }
+  function grid() {
+    if (!GRIDS[pageId]) {
+      const { own } = stylesFor(pageId);
+      if (own.length && (own[0].steps || 16) === STEPS) GRIDS[pageId] = fromStyle(own[0]);
+      else {
+        const rows = APP.soundList().slice(0, 6).map(x => ({ sid: x.sid, label: x.label }));
+        GRIDS[pageId] = { rows, cells: rows.map(() => Array(STEPS).fill(0)) };
+      }
+    }
+    return GRIDS[pageId];
+  }
+  function showHead(col) {
+    if (!root) return;
+    root.querySelectorAll('.gc.now').forEach(e => e.classList.remove('now'));
+    if (col >= 0) root.querySelectorAll(`.gc[data-c="${col}"]`).forEach(e => e.classList.add('now'));
+  }
+  function drawGrid() {
+    if (!root) return;
+    const g = grid(), box = root.querySelector('#grid');
+    let h = '';
+    g.rows.forEach((r, k) => {
+      h += `<div class="gr"><button class="gl" data-r="${k}" title="試しに鳴らす">${r.label}</button>`;
+      for (let c = 0; c < STEPS; c++) h += `<button class="gc${c % 4 === 0 ? ' b' : ''}" data-r="${k}" data-c="${c}" data-v="${g.cells[k][c]}" aria-label="${r.label} ${c + 1}マス目"></button>`;
+      h += `<button class="gx" data-r="${k}" aria-label="${r.label}の行を消す">×</button></div>`;
+    });
+    box.innerHTML = h || '<p class="ge">下の「＋楽器」で行を足してください</p>';
+    const add = root.querySelector('#g-add');
+    add.innerHTML = '<option value="">＋楽器を足す</option>' + APP.soundList().filter(x => !g.rows.some(r => r.sid === x.sid)).map(x => `<option value="${x.sid}">${x.label}</option>`).join('');
+  }
+  function onGridClick(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const g = grid(), k = +b.dataset.r;
+    Engine.unlock();
+    if (b.classList.contains('gc')) {
+      const c = +b.dataset.c, v = (g.cells[k][c] + 1) % 3;
+      g.cells[k][c] = v; b.dataset.v = v;
+      if (v) APP.hit(g.rows[k].sid, v === 2 ? 1 : 0.7, Engine.now());
+    } else if (b.classList.contains('gl')) {
+      APP.hit(g.rows[k].sid, 0.8, Engine.now());
+    } else if (b.classList.contains('gx')) {
+      g.rows.splice(k, 1); g.cells.splice(k, 1); drawGrid();
+    }
+    saveGrids();
+  }
 
   // ── 画面 ──
   let root;
   function render() {
     if (!root) return;
-    root.querySelector('#dr-play').textContent = playing ? '■ 止める' : '▶ 叩かせる';
+    root.dataset.mode = st.mode;
+    root.querySelectorAll('.dr-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === st.mode)));
+    root.querySelector('#dr-play').textContent = playing ? '■ 止める' : st.mode === 'grid' ? '▶ 再生' : '▶ 叩かせる';
     root.querySelector('#dr-play').setAttribute('aria-pressed', String(playing));
     root.querySelector('#dr-bpm-o').textContent = tempo();
   }
@@ -236,12 +324,13 @@ const DRUMMER = (() => {
     const changed = pid !== pageId;
     pageId = pid;
     if (!root) return;
+    const before = st.style;
+    if (changed) { drawGrid(); if (playing && st.mode === 'grid') start(); }
     // ページを移ったら、その楽器用のリズムがあればそれを選ぶ
     const { own } = stylesFor(pid);
     if (changed && own.length && !own.some(x => x.id === st.style)) { st.style = own[0].id; st.bpm = 0; root.querySelector('#dr-bpm').value = tempo(); }
-    const before = st.style;
     fillStyles();
-    if (playing && st.style !== before) start();
+    if (playing && st.mode === 'auto' && st.style !== before) start();
     render();
   }
   function mount() {
@@ -253,10 +342,30 @@ const DRUMMER = (() => {
     $('#dr-bpm').value = tempo();
     $('#dr-play').addEventListener('click', () => (playing ? stop() : start()));
     $('#dr-style').addEventListener('change', e => { st.style = e.target.value; st.bpm = 0; $('#dr-bpm').value = tempo(); save(); if (playing) start(); render(); });
-    $('#dr-bpm').addEventListener('input', e => { st.bpm = +e.target.value; save(); render(); });
+    $('#dr-bpm').addEventListener('input', e => { if (st.mode === 'grid') st.gbpm = +e.target.value; else st.bpm = +e.target.value; save(); render(); });
     $('#dr-inten').addEventListener('input', e => { st.inten = +e.target.value; save(); });
     $('#dr-cx').addEventListener('input', e => { st.cx = +e.target.value; save(); });
     $('#dr-fill').addEventListener('change', e => { st.fills = e.target.checked; save(); });
+    root.querySelectorAll('.dr-mode button').forEach(b => b.addEventListener('click', () => {
+      const was = playing; if (was) stop();
+      st.mode = b.dataset.m; save(); $('#dr-bpm').value = tempo();
+      if (st.mode === 'grid') drawGrid();
+      render(); if (was) start();
+    }));
+    $('#grid').addEventListener('click', onGridClick);
+    $('#g-add').addEventListener('change', e => {
+      const sid = e.target.value; if (!sid) return;
+      const g = grid(); g.rows.push({ sid, label: label(sid) }); g.cells.push(Array(STEPS).fill(0));
+      saveGrids(); drawGrid(); Engine.preload([sid]);
+    });
+    $('#g-clear').addEventListener('click', () => { const g = grid(); g.cells = g.rows.map(() => Array(STEPS).fill(0)); saveGrids(); drawGrid(); });
+    $('#g-copy').addEventListener('click', () => {
+      const sty = styleById(st.style);
+      if ((sty.steps || 16) !== STEPS) return;
+      GRIDS[pageId] = fromStyle(sty); saveGrids(); drawGrid();
+      if (playing) start();
+    });
+    if (st.mode === 'grid') drawGrid();
     render();
   }
   return { mount, setPage, start, stop, get playing() { return playing; }, STYLES };

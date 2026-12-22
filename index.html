@@ -24,13 +24,22 @@
   <svg id="stage" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
   <div id="hint">画面をタップすると音が出ます</div>
 </main>
-<section id="drummer" hidden aria-label="自動ドラマー">
-  <button id="dr-play" aria-pressed="false">▶ 叩かせる</button>
-  <label class="dr-sel">リズム<select id="dr-style"></select></label>
-  <label>テンポ <output id="dr-bpm-o"></output><input id="dr-bpm" type="range" min="50" max="220" step="1"></label>
-  <label>激しさ<input id="dr-inten" type="range" min="0" max="1" step="0.01"></label>
-  <label>複雑さ<input id="dr-cx" type="range" min="0" max="1" step="0.01"></label>
-  <label class="chk"><input id="dr-fill" type="checkbox"> フィル</label>
+<section id="drummer" hidden aria-label="自動ドラマーとマス目">
+  <div class="dr-row">
+    <div class="dr-mode" role="group" aria-label="モード"><button data-m="auto">自動ドラマー</button><button data-m="grid">マス目</button></div>
+    <button id="dr-play" aria-pressed="false">▶ 叩かせる</button>
+    <label>テンポ <output id="dr-bpm-o"></output><input id="dr-bpm" type="range" min="50" max="220" step="1"></label>
+  </div>
+  <div class="dr-row dr-auto">
+    <label class="dr-sel">リズム<select id="dr-style"></select></label>
+    <label>激しさ<input id="dr-inten" type="range" min="0" max="1" step="0.01"></label>
+    <label>複雑さ<input id="dr-cx" type="range" min="0" max="1" step="0.01"></label>
+    <label class="chk"><input id="dr-fill" type="checkbox"> フィル</label>
+  </div>
+  <div class="dr-grid">
+    <div id="grid"></div>
+    <div class="dr-row"><select id="g-add" aria-label="楽器を足す"></select><button id="g-copy" class="gb">自動ドラマーのリズムを写す</button><button id="g-clear" class="gb">全部消す</button><span class="gh">マスをタップ：1回＝普通、2回＝強く、3回＝消す</span></div>
+  </div>
 </section>
 <div id="panel" hidden>
   <div class="card">

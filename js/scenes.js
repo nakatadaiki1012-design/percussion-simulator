@@ -15,7 +15,7 @@ const SCENES = (() => {
 
   return {
     kit: {
-      img: 'scene_kit.jpg',
+      img: 'scene_kit.jpg', cm: 7.7, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'kick', hd: [828, 598, 143, 160],
           z: [{ e: [828, 598, 143, 160], s: 'kit.kick', t: 'キック', k: 'b', lp: [828, 640] }, { r: [770, 700, 64, 195], s: 'kit.kick' }],
@@ -52,7 +52,7 @@ const SCENES = (() => {
     },
 
     tabla: {
-      img: 'scene_tabla.jpg',
+      img: 'scene_tabla.jpg', cm: 22, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'bayan', hd: [500, 260, 250, 150],
           z: [
@@ -67,7 +67,7 @@ const SCENES = (() => {
     },
 
     djembe: {
-      img: 'scene_djembe.jpg',
+      img: 'scene_djembe.jpg', cm: 14, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'djembe', hd: [448, 200, 236, 120, -3],
           z: rings(448, 200, 244, 126, [[1, 'djembe.slap', 'スラップ'], [0.71, 'djembe.tone', 'トーン'], [0.4, 'djembe.bass', 'ベース']], -3),
@@ -85,7 +85,7 @@ const SCENES = (() => {
     },
 
     timbales: {
-      img: 'scene_timbales.jpg',
+      img: 'scene_timbales.jpg', cm: 9, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'timbal_hi', hd: [610, 300, 158, 80],
           z: [
@@ -111,7 +111,7 @@ const SCENES = (() => {
     },
 
     conga: {
-      img: 'scene_conga.jpg',
+      img: 'scene_conga.jpg', cm: 9, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'quinto', hd: [462, 190, 128, 68],
           z: rings(462, 190, 138, 76, [[1, 'conga.qS', 'スラップ'], [0.74, 'conga.qO', 'オープン'], [0.36, 'conga.qB', 'ベース']]),
@@ -132,7 +132,7 @@ const SCENES = (() => {
     },
 
     cajon: {
-      img: 'scene_cajon.jpg',
+      img: 'scene_cajon.jpg', cm: 14, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'cajon', hd: [800, 500, 225, 225],
           z: [
@@ -145,7 +145,7 @@ const SCENES = (() => {
     },
 
     wa: {
-      img: 'scene_wa.jpg',
+      img: 'scene_wa.jpg', cm: 6.5, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'odaiko', hd: [476, 304, 176, 214, 8],
           z: [
@@ -166,7 +166,7 @@ const SCENES = (() => {
     },
 
     perc: {
-      img: 'scene_perc.jpg',
+      img: 'scene_perc.jpg', cm: 11, // 1cm が何単位か（スティックや手の大きさ）
       items: [
         { id: 'triangle',
           z: [

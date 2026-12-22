@@ -7,7 +7,7 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   // ── 設定（端末に保存） ──
-  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, labels: true };
+  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, labels: true, tools: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem('perc-settings') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('perc-settings', JSON.stringify(st)); } catch (e) {} };
   Engine.st.volume = st.volume; Engine.st.reverb = st.reverb;
@@ -91,7 +91,7 @@
     if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
     const [c1, c2, rug] = page.bg;
-    let h = ART.DEFS.replace('</defs>', `<linearGradient id="gBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`);
+    let h = ART.DEFS.replace('</defs>', `${TOOLS.DEFS}<linearGradient id="gBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`);
     h += `<rect width="${W}" height="${H}" fill="url(#gBg)"/>`;
     h += `<ellipse cx="${W / 2}" cy="${H * 0.55}" rx="${W * 0.46}" ry="${H * 0.4}" fill="${rug}" opacity=".35"/>`;
     h += `<ellipse cx="${W / 2}" cy="${H * 0.55}" rx="${W * 0.44}" ry="${H * 0.38}" fill="none" stroke="#e8c88a" stroke-opacity=".12" stroke-width="6"/>`;
@@ -179,7 +179,7 @@
 
     let defs = `<defs><radialGradient id="gDip"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".55" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
       + `<radialGradient id="gGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
-      + `<filter id="pb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>`;
+      + `<filter id="pb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>` + TOOLS.DEFS;
     let movers = '', zones = '', labels = '', heads = '';
     keymap = new Map();
     const pool = '1234567890qwertyuiopasdfghjklzxcvnm'.split('').filter(k => !sc.items.some(it => it.z.some(z => z.k === k)));
@@ -213,15 +213,15 @@
       zones += `<g class="zg" data-i="${i}">${zs}</g>`;
     });
     defs += '</defs>';
-    svg.innerHTML = `${defs}<image href="${href}" width="${W}" height="${H}"/><g class="movers">${movers}</g>${heads}<g class="zones">${zones}</g><g class="fx"></g><g class="labels">${labels}</g>`;
+    svg.innerHTML = `${defs}<image href="${href}" width="${W}" height="${H}"/><g class="movers">${movers}</g>${heads}<g class="zones">${zones}</g><g class="fx"></g><g class="tools"></g><g class="labels">${labels}</g>`;
     svg.classList.toggle('nolab', !st.labels);
 
-    const fx = svg.querySelector('.fx');
+    const fx = svg.querySelector('.fx'), toolsG = svg.querySelector('.tools');
     built = sc.items.map((it, i) => ({
       g: svg.querySelector(`.zg[data-i="${i}"]`),
       zEls: [...svg.querySelectorAll(`.z[data-i="${i}"]`)],
       hfx: svg.querySelector(`.hfx[data-i="${i}"]`),
-      fx,
+      fx, toolsG,
       mv: (it.mv || []).map((m, k) => ({ m, el: svg.querySelector(`.mv[data-i="${i}"][data-k="${k}"]`), bg: svg.querySelector(`.patch[data-i="${i}"][data-k="${k}"]`) })),
       it,
     }));
@@ -267,6 +267,7 @@
     if (reduce) return;
     const p = pt || zoneCenter(z);
     const a = Math.max(0.15, Math.min(1, vel)) * (z.m === 'tick' ? 0.35 : 1);
+    showTool(z, b.toolsG, p[0], p[1], scene.cm || 8, p[0] < 800, vel);
     b.mv.forEach(({ m, el: mvEl, bg }) => {
       if (!mvEl || !mvEl.animate) return;
       const pv = m.pv || centerOf(m.cl);
@@ -307,6 +308,19 @@
     }
   }
 
+  // ── スティックや手を出す ──
+  const ART_CM = { kit: 7, tabla: 15, djembe: 8, timbales: 8, conga: 8.5, cajon: 9, orch: 6.5, wa: 6, perc: 8 };
+  function showTool(z, container, x, y, cm, left, vel) {
+    if (!st.tools || reduce) return;
+    const kind = TOOLS.kindFor(sounds(z)[0]);
+    if (!kind) return;
+    // 続けて叩いたら左右の手を交互に
+    const now = performance.now();
+    if (now - (z._tt || 0) < 260) z._lh = !z._lh; else z._lh = left;
+    z._tt = now;
+    TOOLS.show(container, kind, x, y, cm, z._lh, vel);
+  }
+
   // ── 一言ヒント ──
   const tipped = new Set();
   function tip(msg) {
@@ -332,9 +346,11 @@
     const el = b.zEls[j];
     if (el && el.animate) el.animate([{ fillOpacity: 0.22 }, { fillOpacity: 0 }], { duration: 240, easing: 'ease-out' });
     if (reduce) return;
+    const tp = pt || zoneCenter(b.pc.zones[j]);
+    showTool(b.pc.zones[j], b.fx, tp[0], tp[1], ART_CM[page.id] || 7, panOf(i) < 0, vel);
     const [kf, dur] = ANIM[b.pc.anim || 'pulse'];
     if (b.art.animate) b.art.animate(kf, { duration: dur, easing: 'ease-out' });
-    if (pt && b.fx.childElementCount < 6) {
+    if (pt && b.fx.querySelectorAll('.rip').length < 6) {
       const c = document.createElementNS(NS, 'circle');
       c.setAttribute('cx', pt[0]); c.setAttribute('cy', pt[1]); c.setAttribute('r', 34);
       c.setAttribute('class', 'rip'); c.setAttribute('stroke-width', 5);
@@ -488,6 +504,7 @@
     });
   });
   $('s-roll').checked = st.roll; $('s-roll').addEventListener('change', e => { st.roll = e.target.checked; save(); });
+  $('s-tool').checked = st.tools; $('s-tool').addEventListener('change', e => { st.tools = e.target.checked; save(); });
   $('s-lab').checked = st.labels; $('s-lab').addEventListener('change', e => { st.labels = e.target.checked; svg.classList.toggle('nolab', !st.labels); save(); });
   $('gear').addEventListener('click', () => {
     Engine.unlock();

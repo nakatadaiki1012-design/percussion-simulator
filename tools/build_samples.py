@@ -73,6 +73,53 @@ def kit(part, art, mics, max_s=3, **kw):
 VC = lambda pat, max_s=3, **kw: dict(repo='vcsl', layers=pick('vcsl', pat, **kw), max_s=max_s)
 VP = lambda pat, max_s=3, **kw: dict(repo='virt', layers=pick('virt', pat, **kw), max_s=max_s)
 
+# ── 和太鼓用の加工（本物の和太鼓の録音が無いので、近い太鼓の録音を加工する） ──
+def resample(x, rate):
+    """rate < 1 で低く・長く"""
+    if rate == 1:
+        return x
+    n = int(len(x) / rate)
+    return np.interp(np.arange(n) * rate, np.arange(len(x)), x)
+
+
+def bachi_click(n, freqs=(760, 1290, 2250), taus=(0.014, 0.010, 0.006), noise=0.6):
+    """木のバチが皮に当たる「バン」という当たり音"""
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(len(freqs) * 7 + n % 97)
+    y = sum(np.sin(2 * np.pi * f * t + rng.random() * 6) * np.exp(-t / tau) for f, tau in zip(freqs, taus))
+    nz = rng.standard_normal(n) * np.exp(-t / 0.0035) * noise
+    nz = np.convolve(nz, np.ones(4) / 4, mode='same')
+    return (y / len(freqs) + nz)
+
+
+def taiko(rate=1.0, click=0.35, drive=1.6, tau=None, freqs=(760, 1290, 2250)):
+    def post(x, li, nl):
+        x = resample(x, rate)
+        p = np.abs(x).max() or 1
+        v = (li + 1) / nl
+        c = bachi_click(len(x), freqs) * p * click * (0.5 + 0.7 * v)
+        on = int(np.argmax(np.abs(x) > p * 0.05))
+        x = x + np.concatenate([np.zeros(on), c[:len(x) - on]])
+        if tau:
+            t = np.arange(len(x)) / SR
+            x = x * np.exp(-np.maximum(0, t - on / SR) / tau)
+        g = drive * (0.8 + 0.4 * v)
+        return np.tanh(g * x / p) / np.tanh(g) * p
+    return post
+
+
+def shaped(rate=1.0, tau=None):
+    def post(x, li, nl):
+        x = resample(x, rate)
+        if tau:
+            p = np.abs(x).max() or 1
+            on = int(np.argmax(np.abs(x) > p * 0.05))
+            t = np.arange(len(x)) / SR
+            x = x * np.exp(-np.maximum(0, t - on / SR) / tau)
+        return x
+    return post
+
+
 SPEC = {
     # ドラムセット（Virtuosity Drums、複数マイクを混ぜる）
     'kit.kick':  kit('kick', 'snoff', 'kick', max_s=1.2),
@@ -132,6 +179,22 @@ SPEC = {
     'perc.guiroLong': VC(r'/Guiro/(?:[^/]+/)?guiro_(?P<r>long2?)\.wav$', max_s=1.5),
     'perc.gong': VC(r'/Gong 1/(?:[^/]+/)?gong_(?P<v>p|mf|f|fff)\.wav$', vel_order=['p', 'mf', 'f', 'fff'], layers=4, max_s=9.0),
     'perc.gongEdge': VC(r'/Gong 2/(?:[^/]+/)?hit_(?P<v>light|full)(?P<r>\d)\.mp3$', vel_order=['light', 'full'], max_s=8.0),
+    # 和太鼓（近い太鼓の録音を加工）
+    'wa.odaiko': dict(VC(r'/Bass Drum 2/(?:[^/]+/)?bassdrum_hit_(?P<v>mp|mf|f|ff)(?P<r>\d?)\.wav$', vel_order=['mp', 'mf', 'f', 'ff'], layers=4, max_s=5.0),
+                      post=taiko(rate=0.96, click=0.45, drive=1.8, freqs=(620, 1080, 1900))),
+    'wa.odaikoEdge': dict(VC(r'/Bass Drum 1/(?:[^/]+/)?BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=3.5),
+                          post=taiko(rate=0.72, click=0.55, drive=1.7, tau=0.9, freqs=(700, 1200, 2100))),
+    'wa.nagado': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.0),
+                      post=taiko(rate=0.86, click=0.4, drive=1.9, freqs=(780, 1320, 2300))),
+    'wa.nagadoEdge': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
+                          post=taiko(rate=0.95, click=0.6, drive=1.6, tau=0.32, freqs=(820, 1400, 2450))),
+    'wa.shime': dict(VP(r'perc/oh/timbales/timb13_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.0),
+                     post=taiko(rate=1.45, click=0.3, drive=1.4, tau=0.15, freqs=(1500, 2600, 4100))),
+    'wa.odaikoFuchi': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6), post=shaped(rate=0.5, tau=0.07)),
+    'wa.nagadoFuchi': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.5), post=shaped(rate=0.6, tau=0.06)),
+    'wa.shimeFuchi': dict(VP(r'perc/oh/woodblock/woodblock_hi_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.4), post=shaped(rate=0.8, tau=0.04)),
+    'wa.kane': dict(VC(r'/Anvil/(?:[^/]+/)?Anvil_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=2.0), post=shaped(rate=1.15)),
+    'wa.kaneMute': dict(VC(r'/Anvil/(?:[^/]+/)?Anvil_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4), post=shaped(rate=1.15, tau=0.045)),
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),
 }
 
@@ -139,7 +202,7 @@ SPEC = {
 def process(spec):
     """読み込み → マイクを混ぜる → 頭の無音を削る → 尻尾を切る。全テイクを同じ倍率で正規化して強弱を保つ"""
     out, repo = [], spec['repo']
-    for layer in spec['layers']:
+    for li, layer in enumerate(spec['layers']):
         row = []
         for path in layer:
             if spec.get('mics'):
@@ -154,6 +217,8 @@ def process(spec):
                     x[:len(a)] += a * g
             else:
                 x = load(fetch(repo, [path])[0])
+            if spec.get('post'):
+                x = spec['post'](x, li, len(spec['layers']))
             row.append(x)
         out.append(row)
     peak = max(np.abs(x).max() for row in out for x in row) or 1

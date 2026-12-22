@@ -665,5 +665,141 @@ const SAMPLES = {
   [
    "samples/tabla/dhec.mp3"
   ]
+ ],
+ "wa.odaiko": [
+  [
+   "samples/wa/odaiko_1a.mp3",
+   "samples/wa/odaiko_1b.mp3"
+  ],
+  [
+   "samples/wa/odaiko_2a.mp3",
+   "samples/wa/odaiko_2b.mp3"
+  ],
+  [
+   "samples/wa/odaiko_3a.mp3"
+  ],
+  [
+   "samples/wa/odaiko_4a.mp3"
+  ]
+ ],
+ "wa.odaikoEdge": [
+  [
+   "samples/wa/odaikoEdge_1a.mp3",
+   "samples/wa/odaikoEdge_1b.mp3"
+  ],
+  [
+   "samples/wa/odaikoEdge_2a.mp3",
+   "samples/wa/odaikoEdge_2b.mp3"
+  ],
+  [
+   "samples/wa/odaikoEdge_3a.mp3",
+   "samples/wa/odaikoEdge_3b.mp3"
+  ]
+ ],
+ "wa.nagado": [
+  [
+   "samples/wa/nagado_1a.mp3",
+   "samples/wa/nagado_1b.mp3"
+  ],
+  [
+   "samples/wa/nagado_2a.mp3",
+   "samples/wa/nagado_2b.mp3"
+  ],
+  [
+   "samples/wa/nagado_3a.mp3",
+   "samples/wa/nagado_3b.mp3"
+  ]
+ ],
+ "wa.nagadoEdge": [
+  [
+   "samples/wa/nagadoEdge_1a.mp3",
+   "samples/wa/nagadoEdge_1b.mp3"
+  ],
+  [
+   "samples/wa/nagadoEdge_2a.mp3",
+   "samples/wa/nagadoEdge_2b.mp3"
+  ],
+  [
+   "samples/wa/nagadoEdge_3a.mp3",
+   "samples/wa/nagadoEdge_3b.mp3"
+  ]
+ ],
+ "wa.shime": [
+  [
+   "samples/wa/shime_1a.mp3",
+   "samples/wa/shime_1b.mp3"
+  ],
+  [
+   "samples/wa/shime_2a.mp3",
+   "samples/wa/shime_2b.mp3"
+  ],
+  [
+   "samples/wa/shime_3a.mp3",
+   "samples/wa/shime_3b.mp3"
+  ]
+ ],
+ "wa.odaikoFuchi": [
+  [
+   "samples/wa/odaikoFuchi_1a.mp3",
+   "samples/wa/odaikoFuchi_1b.mp3"
+  ],
+  [
+   "samples/wa/odaikoFuchi_2a.mp3",
+   "samples/wa/odaikoFuchi_2b.mp3"
+  ],
+  [
+   "samples/wa/odaikoFuchi_3a.mp3",
+   "samples/wa/odaikoFuchi_3b.mp3"
+  ]
+ ],
+ "wa.nagadoFuchi": [
+  [
+   "samples/wa/nagadoFuchi_1a.mp3",
+   "samples/wa/nagadoFuchi_1b.mp3"
+  ],
+  [
+   "samples/wa/nagadoFuchi_2a.mp3",
+   "samples/wa/nagadoFuchi_2b.mp3"
+  ],
+  [
+   "samples/wa/nagadoFuchi_3a.mp3",
+   "samples/wa/nagadoFuchi_3b.mp3"
+  ]
+ ],
+ "wa.shimeFuchi": [
+  [
+   "samples/wa/shimeFuchi_1a.mp3",
+   "samples/wa/shimeFuchi_1b.mp3"
+  ],
+  [
+   "samples/wa/shimeFuchi_2a.mp3",
+   "samples/wa/shimeFuchi_2b.mp3"
+  ],
+  [
+   "samples/wa/shimeFuchi_3a.mp3",
+   "samples/wa/shimeFuchi_3b.mp3"
+  ]
+ ],
+ "wa.kane": [
+  [
+   "samples/wa/kane_1a.mp3"
+  ],
+  [
+   "samples/wa/kane_2a.mp3"
+  ],
+  [
+   "samples/wa/kane_3a.mp3"
+  ]
+ ],
+ "wa.kaneMute": [
+  [
+   "samples/wa/kaneMute_1a.mp3"
+  ],
+  [
+   "samples/wa/kaneMute_2a.mp3"
+  ],
+  [
+   "samples/wa/kaneMute_3a.mp3"
+  ]
  ]
 };

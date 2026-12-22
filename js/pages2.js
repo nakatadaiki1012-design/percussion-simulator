@@ -105,7 +105,9 @@
     return { art: frame + art, zones, width: (N + 1) * W };
   }
 
+  const SPEC = {};
   function kbPage(id, name, bg, o, extra = {}) {
+    SPEC[id] = o;
     const kb = keyboard(o);
     const s = Math.min(1.1, 1480 / kb.width);
     return { id, name, bg, lazy: 1, pieces: [{ id, name, L: [800, o.style === 'tube' ? 520 : 455, s], P: [450, 700, Math.min(1, 1300 / kb.width), 90], art: kb.art, anim: 'still', zones: kb.zones, ...extra }] };
@@ -266,6 +268,8 @@
   // 録音の音量・響き
   [['p2.cast', 0.6], ['p2.mara', 0.6], ['p2.mara2', 0.6], ['p2.sleighHit', 0.55], ['p2.sleighShake', 0.55], ['p2.btree', 0.5], ['p2.brake', 0.5], ['p2.anvil', 0.45], ['p2.flex', 0.6], ['p2.cabRub', 0.6], ['p2.cabHit', 0.6], ['p2.ratchetTick', 0.6]]
     .forEach(([id, t]) => Engine.meta(id, { rv: 0.2 }, t));
+  // 写真モード（scenes.js）でも同じ音の作り方を使う
+  window.KBN = { note, midi, nameOf, DOREMI, LOWK, HIK, SPEC, KAL: ['C#4', 'D4', 'D#4', 'F4', 'G4', 'A#4', 'B4', 'C#5', 'E5', 'F#5', 'G#5', 'C#6'] };
   ['timp.1', 'timp.2', 'timp.3', 'timp.5'].forEach(id => Engine.meta(id, { rv: 0.45 }, 0.95));
   ['slit.hi', 'slit.lo', 'fd.L', 'fd.S'].forEach(id => Engine.meta(id, { rv: 0.25 }));
 })();

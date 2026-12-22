@@ -532,7 +532,8 @@
 
   // ── 音の書き出し：今のページを先に、残りは後で ──
   function preloadAll() {
-    const first = page.pieces.flatMap(p => p.zones.flatMap(sounds));
+    const sc = typeof SCENES !== 'undefined' && SCENES[page.id];
+    const first = [...new Set([...page.pieces.flatMap(p => p.zones.flatMap(sounds)), ...(sc ? sc.items.flatMap(it => it.z.flatMap(sounds)) : [])])];
     // 追加のページ（lazy）は、開いた時に読み込む
     Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.filter(p => !p.lazy).flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])]));
   }
@@ -540,7 +541,8 @@
   page = pageFromHash();
   if (typeof SCENES !== 'undefined') {
     const cur = SCENES[page.id];
-    (cur ? loadScene(cur.img) : Promise.resolve()).then(() => Object.values(SCENES).forEach(sc => loadScene(sc.img)));
+    // 写真の先読みは、最初から並ぶページだけ（追加のページは開いた時に）
+    (cur ? loadScene(cur.img) : Promise.resolve()).then(() => PAGES.filter(p => !p.lazy && SCENES[p.id]).forEach(p => loadScene(SCENES[p.id].img)));
   }
   Engine.init();
   ro.observe(wrap);

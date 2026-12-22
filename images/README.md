@@ -1,6 +1,7 @@
 # Gemini 画像プロンプト集
 
-> **今の状況**：8ページ分の写真（`scene_*.jpg`）を組み込み済み。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
+> **今の状況**：18ページ分の写真（`scene_*.jpg`）を組み込み済み。残りはバラフォン（16）だけ。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
+> 鍵盤の写真は、手前の列を白鍵、奥の列を黒鍵として左から順に音を割り当てています（Gemini の写真は本物と黒鍵の並びが少し違うことがあります）。
 > まだ写真がないのは **「7. 大太鼓・小太鼓」（scene_orch.jpg）** と、追加した **10〜19** のページです。
 > 写真の位置合わせは `js/scenes.js` に書いてあります。写真を作り直したら、位置も合わせ直す必要があります。
 
@@ -88,7 +89,7 @@ The front playing surface (tapa) is a light birch plywood panel with visible woo
 The cajon fills the center of the frame vertically.
 ```
 
-## 7. 大太鼓・小太鼓（scene_orch.jpg）← まだ
+## 7. 大太鼓・小太鼓（scene_orch.jpg）✅
 
 ```
 Concert percussion for a Japanese school brass band, on a dark stage.
@@ -119,37 +120,37 @@ bottom row: a metal tube shaker, Japanese hyoshigi (two wooden clappers tied wit
 
 ---
 
-## 10. ティンパニ（scene_timp.jpg）← まだ
+## 10. ティンパニ（scene_timp.jpg）✅
 
 ```
 Four orchestral timpani (32, 29, 26 and 23 inch) with polished hammered-copper bowls and white calfskin-look heads, arranged in a gentle arc from large on the left to small on the right, seen from the timpanist's seat. Chrome tuning handles around each rim, foot pedals visible at the bottom. Concert hall stage with a dark wooden floor.
 ```
 
-## 11. マリンバ（scene_mar.jpg）← まだ
+## 11. マリンバ（scene_mar.jpg）✅
 
 ```
 A professional concert marimba seen from the player's position, the whole keyboard filling the width of the frame from the low bars on the left to the high bars on the right. Wide rosewood bars (natural keys in the front row, sharps and flats in the raised back row), gold resonator tubes below. Range C3 to C6 (3 octaves). Dark stage.
 ```
 
-## 12. シロフォン（scene_xyl.jpg）← まだ
+## 12. シロフォン（scene_xyl.jpg）✅
 
 ```
 A concert xylophone seen from the player's position, the whole keyboard filling the width of the frame, low bars on the left. Narrow, light honey-colored rosewood bars, sharps and flats in the raised back row, short resonator tubes below. About 2.5 octaves. Dark stage.
 ```
 
-## 13. ビブラフォン（scene_vib.jpg）← まだ
+## 13. ビブラフォン（scene_vib.jpg）✅
 
 ```
 A vibraphone seen from the player's position, the whole keyboard filling the width of the frame, low bars on the left. Satin silver aluminium bars, sharps and flats in the raised back row, silver resonator tubes below with the small rotating fans visible, damper pedal underneath. About 2.5 octaves (C3 to F5). Dark jazz-club stage.
 ```
 
-## 14. 鉄琴・グロッケン（scene_glk.jpg）← まだ
+## 14. 鉄琴・グロッケン（scene_glk.jpg）✅
 
 ```
 An orchestral glockenspiel lying open in its case on a stand, seen from the player's position and filling the width of the frame. Shiny steel bars, low notes on the left, sharps and flats in the raised back row. About 2.5 octaves (G4 to C7). Dark stage.
 ```
 
-## 15. チューブラーベル（scene_tb.jpg）← まだ
+## 15. チューブラーベル（scene_tb.jpg）✅
 
 ```
 A set of orchestral tubular bells (chimes) hanging from a tall wooden frame, seen from the front. 18 brass tubes in two rows, natural notes in the front row and sharps/flats in the back row, longest tubes on the left getting shorter to the right. All tube tops visible. Dark concert stage.
@@ -161,19 +162,19 @@ A set of orchestral tubular bells (chimes) hanging from a tall wooden frame, see
 A traditional West African balafon seen from the player's position and filling the width of the frame: 15 hand-carved wooden bars tied with leather onto a bamboo frame, calabash gourd resonators hanging underneath, largest bars on the left. Earthy, warm light on a dark floor.
 ```
 
-## 17. カリンバ（scene_kal.jpg）← まだ
+## 17. カリンバ（scene_kal.jpg）✅
 
 ```
 A 17-key wooden kalimba (thumb piano) photographed from directly above, centered and large in the frame: polished hardwood body with a round sound hole, 17 silver metal tines with the longest in the middle and shorter tines alternating out to both sides. Plain dark background.
 ```
 
-## 18. ダラブッカ・フレームドラム（scene_world.jpg）← まだ
+## 18. ダラブッカ・フレームドラム（scene_world.jpg）✅
 
 ```
 A set of Middle Eastern and North African hand drums on a rug: a large wooden frame drum with a natural skin head (left), a small frame drum with brass jingles (front center), a decorated metal darbuka (goblet drum) standing upright showing its head (right), and a wooden slit drum (log drum) with two tongues (back center).
 ```
 
-## 19. 小物2（scene_perc2.jpg）← まだ
+## 19. 小物2（scene_perc2.jpg）✅
 
 ```
 Eleven small percussion instruments neatly laid out on a dark velvet cloth: a pair of castanets, a pair of maracas, a cabasa, sleigh bells on a handle, a vibraslap, a ratchet, a slapstick (whip), a car brake drum, a bell tree, a flexatone, and a small anvil.

@@ -13,7 +13,7 @@ const SCENES = (() => {
   });
   const cloth = '#121318';
 
-  return {
+  const S = {
     kit: {
       img: 'scene_kit.jpg', cm: 7.7, // 1cm が何単位か（スティックや手の大きさ）
       items: [
@@ -217,4 +217,116 @@ const SCENES = (() => {
       ],
     },
   };
+
+  // ── 鍵盤・チューブ・カリンバ（形は scenes-kb.js、音の作り方は pages2.js と同じ） ──
+  const K = window.KBN;
+  const cen = pt => { const p = pt.split(/[\s,]+/).map(Number); let x = 0, y = 0; for (let n = 0; n < p.length; n += 2) { x += p[n]; y += p[n + 1]; } return [x / (p.length / 2), y / (p.length / 2)]; };
+  const top = pt => { const p = pt.split(/[\s,]+/).map(Number); return [(p[0] + p[2]) / 2, Math.min(p[1], p[3])]; };
+  const panX = x => +((x / 1600 - 0.5) * 1.1).toFixed(2);
+  // 1本ぶん（音 m の鍵盤）
+  function bar(id, sp, pt, m, mv) {
+    const s = K.note(sp.prefix, sp.samples, m, sp.meta), nm = K.nameOf(m), rel = m - K.midi(sp.keyC || 'C4');
+    const k = (rel >= 0 && rel <= 12 && K.LOWK[rel]) || (rel >= 12 && rel <= 28 && K.HIK[rel - 12]) || null;
+    const z = { pt, s, gliss: 1, roll: 1, pan: panX(cen(pt)[0]) };
+    if (!nm.includes('#')) z.t = K.DOREMI[nm[0]];
+    if (k) z.k = k; else z.nok = 1;
+    const m2 = mv === 'swing' ? { cl: { pt }, m: 'swing', pv: top(pt) } : { cl: { pt }, m: 'bump' };
+    return { id: `${id}_${nm}`, z: [z], mv: [m2] };
+  }
+  // 手前の列＝白鍵（start から順に）、奥の列＝黒鍵（順に）
+  function kbScene(id, img, cm, start, mv) {
+    const sp = K.SPEC[id], P = KB_POLY[id], nat = [], acc = [];
+    for (let m = K.midi(start); nat.length < P.f.length || acc.length < P.b.length; m++) {
+      const isAcc = K.nameOf(m).includes('#');
+      if (isAcc && acc.length < P.b.length) acc.push(m);
+      if (!isAcc && nat.length < P.f.length) nat.push(m);
+    }
+    return { img, cm, items: [...P.f.map((pt, i) => bar(id, sp, pt, nat[i], mv)), ...P.b.map((pt, i) => bar(id, sp, pt, acc[i], mv))] };
+  }
+  S.mar = kbScene('mar', 'scene_mar.jpg', 7, 'A2');
+  S.xyl = kbScene('xyl', 'scene_xyl.jpg', 8, 'C4');
+  S.vib = kbScene('vib', 'scene_vib.jpg', 8, 'C3');
+  S.glk = kbScene('glk', 'scene_glk.jpg', 9, 'G4');
+  S.tb = kbScene('tb', 'scene_tb.jpg', 7, 'C4', 'swing');
+  {
+    const order = ['D6', 'B5', 'G5', 'E5', 'C5', 'A4', 'F4', 'D4', 'C4', 'E4', 'G4', 'B4', 'D5', 'F5', 'A5', 'C6', 'E6'];
+    const keys = 'asdfghjkl;qwertyu'.split('');
+    S.kal = { img: 'scene_kal.jpg', cm: 18, items: KB_POLY.kal.f.map((pt, i) => {
+      const m = K.midi(order[i]);
+      return { id: `kal${i}`, z: [{ pt, s: K.note('kal', K.KAL, m, { rv: 0.25 }), t: K.DOREMI[order[i][0]], k: keys[i], gliss: 1, pan: panX(cen(pt)[0]) * 0.8 }],
+        mv: [{ cl: { pt }, m: 'bump' }] };
+    }) };
+  }
+
+  // ── ティンパニ（左から 32・29・26・23インチ） ──
+  const kettle = (n, name, x, y, rx, ry, rot) => ({ id: `timp${n}`, hd: [x, y, rx, ry, rot],
+    z: [{ e: [x, y, rx * 1.03, ry * 1.06, rot], s: `timp.${n}`, t: name, h: '上へなぞると音が上がる', roll: 1, bend: 1, lp: [x, y + ry * 0.45] }],
+    mv: [{ cl: { e: [x, y, rx * 1.04, ry * 1.08, rot] }, m: 'drum' }] });
+  S.timp = { img: 'scene_timp.jpg', cm: 4.6, items: [
+    kettle(1, '32インチ', 280, 357, 216, 100, -6),
+    kettle(2, '29インチ', 668, 245, 168, 79, 0),
+    kettle(3, '26インチ', 1035, 258, 159, 72, 0),
+    kettle(5, '23インチ', 1360, 383, 165, 82, 4),
+  ] };
+
+  // ── 大太鼓・小太鼓・シンバル（オーケストラ） ──
+  S.orch = { img: 'scene_orch.jpg', cm: 3.6, items: [
+    { id: 'bd', hd: [567, 378, 218, 274, 7],
+      z: rings(567, 378, 218, 274, [[1, 'orch.bdMute', 'ミュート', { lp: [567, 118] }], [0.92, 'orch.bdEdge', 'はし', { roll: 1, lp: [567, 175] }], [0.55, 'orch.bd', 'まんなか', { h: '長押しでロール', roll: 1 }]], 7),
+      mv: [{ cl: { e: [567, 378, 222, 280, 7] }, m: 'drum' }] },
+    { id: 'sn', hd: [1060, 490, 168, 88],
+      z: rings(1060, 490, 178, 98, [[1, 'orch.snRim', 'リム', { lp: [1060, 404] }], [0.94, 'orch.sn', '小太鼓', { h: '長押しでロール', roll: 1 }]]),
+      mv: [{ cl: { e: [1060, 492, 182, 104] }, m: 'drum' }] },
+    { id: 'cymL',
+      z: [{ e: [1048, 210, 150, 80], s: 'orch.cym', t: 'ジャーン' }, { e: [1048, 210, 34, 22], s: 'orch.cymMute', t: '止める', lp: [1048, 252] }],
+      mv: [{ cl: { e: [1048, 210, 154, 84] }, m: 'cym', pv: [1048, 205], dur: 1600 }] },
+    { id: 'cymR',
+      z: [{ e: [1300, 265, 170, 88], s: 'orch.cym', t: 'ジャーン' }],
+      mv: [{ cl: { e: [1300, 265, 174, 92] }, m: 'cym', pv: [1300, 260], dur: 1600 }] },
+  ] };
+
+  // ── フレームドラム・スリットドラム・タンバリン・ダラブッカ ──
+  S.world = { img: 'scene_world.jpg', cm: 4.4, items: [
+    { id: 'frameL', hd: [372, 455, 262, 170],
+      z: rings(372, 455, 262, 170, [[1, 'fd.Lm', 'ふち（ミュート）', { lp: [372, 318] }], [0.74, 'fd.L', 'ドン', { roll: 1 }]]),
+      mv: [{ cl: { e: [372, 470, 270, 190] }, m: 'drum' }] },
+    { id: 'slit',
+      z: [{ pt: '575,195 690,105 887,160 787,247', s: 'slit.lo', t: '低', roll: 1 }, { pt: '787,247 887,160 1085,215 1000,300', s: 'slit.hi', t: '高', roll: 1 }],
+      mv: [{ cl: { pt: '570,190 690,100 1090,210 1090,440 580,410' }, m: 'bump' }] },
+    { id: 'frameS', hd: [862, 595, 182, 120],
+      z: [...rings(862, 595, 182, 120, [[1, 'fd.Sm', 'ふち', { lp: [862, 500] }], [0.66, 'fd.S', 'ドン', { roll: 1 }]]),
+        { e: [790, 772, 70, 36], s: 'perc.tambHit', t: 'シャン', nok: 0 }],
+      mv: [{ cl: { e: [862, 640, 200, 175] }, m: 'shake' }] },
+    { id: 'darbuka', hd: [1312, 218, 178, 82, 2],
+      z: rings(1312, 218, 178, 82, [[1, 'dar.tek', 'テク', { h: 'ふち', roll: 1, lp: [1312, 150] }], [0.66, 'dar.pa', 'パ', { h: 'はじく' }], [0.3, 'dar.doum', 'ドゥム']], 2),
+      mv: [{ cl: { e: [1312, 400, 200, 300] }, m: 'drum' }] },
+  ] };
+
+  // ── 小物2（テーブルに並べた11種） ──
+  S.perc2 = { img: 'scene_perc2.jpg', cm: 4.2, items: [
+    { id: 'cast', z: [{ e: [348, 212, 112, 66], s: 'p2.cast', t: 'カスタネット', roll: 1 }], mv: [{ cl: { e: [348, 205, 120, 80] }, m: 'shake' }] },
+    { id: 'mara',
+      z: [{ r: [552, 104, 96, 214], s: 'p2.mara', t: '左', roll: 1, h: '長押しで振り続ける', lp: [610, 170] }, { r: [648, 104, 104, 214], s: 'p2.mara2', t: '右', roll: 1, lp: [690, 170] }],
+      mv: [{ cl: { r: [552, 104, 200, 214] }, m: 'shake' }] },
+    { id: 'cabasa',
+      z: [{ e: [948, 152, 70, 55], s: 'p2.cabRub', t: 'こする', scrape: 1, h: 'なぞる' }, { r: [915, 205, 66, 112], s: 'p2.cabHit', t: 'たたく', lp: [948, 270] }],
+      mv: [{ cl: { r: [875, 92, 146, 228] }, m: 'shake' }] },
+    { id: 'sleigh',
+      z: [{ pt: '1112,150 1150,120 1290,200 1262,262', s: 'p2.sleighShake', t: 'シャン', roll: 1, h: '長押しで振る' }, { pt: '1262,232 1290,212 1400,272 1386,296', s: 'p2.sleighHit', t: 'たたく', lp: [1340, 300] }],
+      mv: [{ cl: { pt: '1105,140 1150,110 1405,265 1390,300 1250,270' }, m: 'shake' }] },
+    { id: 'vslap',
+      z: [{ c: [378, 360, 34], s: 'p2.vslap', t: 'カーッ' }, { pt: '268,440 410,420 428,490 280,510', s: 'p2.vslap' }],
+      mv: [{ cl: { pt: '138,470 340,350 420,325 420,515 270,515 150,515' }, m: 'shake' }] },
+    { id: 'ratchet',
+      z: [{ r: [570, 358, 186, 80], s: 'p2.ratchetTick', t: 'まわす', scrape: 1, h: 'なぞる' }, { r: [484, 438, 272, 80], s: 'p2.ratchet', t: 'ガラガラ' }],
+      mv: [{ cl: { r: [482, 356, 276, 164] }, m: 'shake' }] },
+    { id: 'slap', z: [{ pt: '836,368 868,344 1144,488 1100,552', s: 'p2.slap', t: 'パシッ' }], mv: [{ cl: { pt: '830,360 870,336 1150,485 1100,560' }, m: 'shake' }] },
+    { id: 'brake', z: [{ e: [1300, 436, 138, 114], s: 'p2.brake', t: 'カーン' }], mv: [{ cl: { e: [1302, 440, 142, 120] }, m: 'bump' }] },
+    { id: 'btree', z: [{ pt: '296,660 560,578 584,620 330,760', s: 'p2.btree', t: 'シャラララ', h: 'さわる' }], mv: [{ cl: { pt: '290,650 560,570 590,625 330,770' }, m: 'chime', pv: [570, 595] }] },
+    { id: 'flex', z: [{ pt: '640,780 800,652 980,780 972,800 640,800', s: 'p2.flex', t: 'ビヨーン' }, { r: [740, 566, 140, 30], s: 'p2.flex' }],
+      mv: [{ cl: { r: [630, 560, 345, 245] }, m: 'shake' }] },
+    { id: 'anvil', z: [{ pt: '1050,638 1150,604 1316,608 1316,680 1290,770 1120,770 1120,660', s: 'p2.anvil', t: 'カーン' }], mv: [{ cl: { r: [1045, 600, 280, 172] }, m: 'bump' }] },
+  ] };
+
+  return S;
 })();

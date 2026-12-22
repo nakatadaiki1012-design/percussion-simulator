@@ -260,15 +260,23 @@ const SCENES = (() => {
   }
 
   // ── ティンパニ（左から 32・29・26・23インチ） ──
-  const kettle = (n, name, x, y, rx, ry, rot) => ({ id: `timp${n}`, hd: [x, y, rx, ry, rot],
-    z: [{ e: [x, y, rx * 1.03, ry * 1.06, rot], s: `timp.${n}`, t: name, h: '上へなぞると音が上がる', roll: 1, bend: 1, lp: [x, y + ry * 0.45] }],
+  // ティンパニ：皮を叩くと今の音程で鳴る。ペダルを上下になぞると音程が変わる（▲▼でも1音ずつ）
+  const kettle = (n, name, x, y, rx, ry, rot, pd) => ({ id: `timp${n}`, hd: [x, y, rx, ry, rot],
+    z: [{ e: [x, y, rx * 1.03, ry * 1.06, rot], s: `timp.${n}`, t: name, tune: `timp${n}`, roll: 1, lp: [x, y + ry * 0.35] },
+      { e: pd, pedal: `timp${n}`, t: 'ペダル', h: '上下になぞる', nok: 1, lp: [pd[0], pd[1] + 8] },
+      { c: [x + rx * 0.55, y + ry * 0.35 + 22, 28], step: [`timp${n}`, 1], t: '▲', nok: 1 },
+      { c: [x - rx * 0.55, y + ry * 0.35 + 22, 28], step: [`timp${n}`, -1], t: '▼', nok: 1 }],
     mv: [{ cl: { e: [x, y, rx * 1.04, ry * 1.08, rot] }, m: 'drum' }] });
-  S.timp = { img: 'scene_timp.jpg', cm: 4.6, items: [
-    kettle(1, '32インチ', 280, 357, 216, 100, -6),
-    kettle(2, '29インチ', 668, 245, 168, 79, 0),
-    kettle(3, '26インチ', 1035, 258, 159, 72, 0),
-    kettle(5, '23インチ', 1360, 383, 165, 82, 4),
-  ] };
+  S.timp = { img: 'scene_timp.jpg', cm: 4.6,
+    // base = 録音そのままの音の高さ（MIDI番号）、lo〜hi = 実際の楽器で出せる範囲、def = 最初の音
+    tune: { timp1: { base: 42, lo: 36, hi: 45, def: 38 }, timp2: { base: 47, lo: 41, hi: 48, def: 43 },
+      timp3: { base: 50, lo: 45, hi: 53, def: 48 }, timp5: { base: 54, lo: 50, hi: 57, def: 50 } },
+    items: [
+      kettle(1, '32インチ', 280, 357, 216, 100, -6, [480, 712, 40, 72, -52]),
+      kettle(2, '29インチ', 668, 245, 168, 79, 0, [720, 605, 32, 70, 0]),
+      kettle(3, '26インチ', 1035, 258, 159, 72, 0, [966, 610, 32, 70, 0]),
+      kettle(5, '23インチ', 1360, 383, 165, 82, 4, [1180, 724, 40, 72, 52]),
+    ] };
 
   // ── 大太鼓・小太鼓・シンバル（オーケストラ） ──
   S.orch = { img: 'scene_orch.jpg', cm: 3.6, items: [

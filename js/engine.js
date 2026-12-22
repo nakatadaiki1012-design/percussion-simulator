@@ -232,7 +232,7 @@ const Engine = (() => {
       const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); out = p;
     }
     out.connect(dry);
-    if (def.rv) out.connect(bus(S && !id.startsWith('wa.') ? def.rv * 0.5 : def.rv)); // 録音には元々部屋の響きがあるので控えめに（和太鼓はホールの響きを残す）
+    if (def.rv) out.connect(bus(S && !/^(wa|jp)\./.test(id) ? def.rv * 0.5 : def.rv)); // 録音には元々部屋の響きがあるので控えめに（和太鼓はホールの響きを残す）
     const vc = { g, group: def.group, t: when, src: null, dead: false };
     if (take) {
       const src = ctx.createBufferSource();

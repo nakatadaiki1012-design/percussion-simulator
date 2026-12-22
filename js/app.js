@@ -232,6 +232,7 @@
           const [lx, ly] = zoneCenter(z);
           labels += `<g transform="translate(${ART.f(lx)} ${ART.f(ly)})"><text font-size="${ART.f(fs)}" stroke-width="${ART.f(fs / 4)}">${z.t}</text>`;
           let dy = fs * 1.05;
+          if (z.tune && sc.tune) { scene = sc; labels += `<text class="tn" data-tk="${z.tune}" y="${ART.f(dy + fs * 0.25)}" font-size="${ART.f(fs * 1.25)}" stroke-width="${ART.f(fs / 3.5)}">${noteName(tuneNow(z.tune))}</text>`; dy += fs * 1.6; }
           if (z.h) { labels += `<text class="h" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">${z.h}</text>`; dy += fs * 0.85; }
           if (hover && key) labels += `<text class="kb" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">[${key.toUpperCase()}]</text>`;
           labels += '</g>';
@@ -389,6 +390,26 @@
     }
   }
 
+  // ── 音程を変えられる楽器（ティンパニのペダル） ──
+  const TUNE = new Map();          // 'timp1' -> 今の音（MIDI番号）
+  const ringing = new Map();       // 'timp1' -> 鳴っている音のリスト
+  const NOTE_JA = ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'];
+  const NOTE_EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const noteName = m => `${NOTE_JA[m % 12]}（${NOTE_EN[m % 12]}${Math.floor(m / 12) - 1}）`;
+  function tuneInfo(tk) { return scene && scene.tune && scene.tune[tk]; }
+  function tuneNow(tk) { const t = tuneInfo(tk); if (!TUNE.has(tk) && t) TUNE.set(tk, t.def); return TUNE.get(tk); }
+  function setTune(tk, m) {
+    const t = tuneInfo(tk); if (!t) return;
+    m = Math.max(t.lo, Math.min(t.hi, m));
+    if (m === tuneNow(tk)) return;
+    TUNE.set(tk, m);
+    svg.querySelectorAll(`[data-tk="${tk}"]`).forEach(el => { el.textContent = noteName(m); });
+    // 鳴っている音も、ペダルに合わせてなめらかに音程が動く（本物のティンパニと同じ）
+    const list = (ringing.get(tk) || []).filter(vc => !vc.dead && Engine.now() - vc.t < 6);
+    ringing.set(tk, list);
+    list.forEach(vc => Engine.bend(vc, Math.pow(2, (m - vc.tuneAt) / 12), 0.05));
+  }
+
   // ── 音を鳴らす ──
   function panOf(i) {
     const it = items[i];
@@ -407,7 +428,10 @@
     let rate = 1 + (Math.random() - 0.5) * 0.008;
     if (pt && z.c) rate += 0.012 * Math.min(1, Math.hypot(pt[0] - z.c[0], pt[1] - z.c[1]) / z.c[2]);
     if (pt && z.e && !z.bend) rate += 0.012 * Math.min(1, Math.hypot((pt[0] - z.e[0]) / z.e[2], (pt[1] - z.e[1]) / z.e[3]));
+    let tuned = null;
+    if (z.tune && tuneInfo(z.tune)) { tuned = tuneNow(z.tune); rate *= Math.pow(2, (tuned - tuneInfo(z.tune).base) / 12); }
     const vc = Engine.play(pick(z), vel, { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
+    if (vc && tuned !== null) { vc.tuneAt = tuned; const l = ringing.get(z.tune) || []; l.push(vc); ringing.set(z.tune, l.slice(-8)); }
     // also = 同時に鳴らすもう1つの音（パンデイロの皮と鈴など）
     if (z.also) Engine.play(z.also, vel * (z.alsoV || 0.5), { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
     if (!when) (scene ? visualScene : visual)(i, j, pt, vel);
@@ -436,6 +460,8 @@
   function down(id, i, j, vel, pt, y0) {
     hideHint();
     const z = items[i].zones[j];
+    if (z.step) { setTune(z.step[0], tuneNow(z.step[0]) + z.step[1]); if (scene) visualScene(i, j, pt, 0.5); return; }
+    if (z.pedal) { act.set(id, { i, j, y0, pedal: z.pedal, m0: tuneNow(z.pedal) }); return; }
     const a = { i, j, vel, y0, pt, lx: null, ly: null, acc: 0, vc: strike(i, j, vel, pt) };
     if (z.roll && st.roll) a.timer = setTimeout(() => startRoll(a), 240);
     act.set(id, a);
@@ -449,7 +475,10 @@
       while (a.next < now + 0.09) {
         alt ^= 1;
         const v = a.vel * (0.74 + 0.12 * alt) * (1 + (Math.random() - 0.5) * 0.08);
-        Engine.play(pick(z), v, { when: a.next, pan: panOf(a.i), rate: 1 + (Math.random() - 0.5) * 0.01 });
+        let rr = 1 + (Math.random() - 0.5) * 0.01;
+        if (z.tune && tuneInfo(z.tune)) rr *= Math.pow(2, (tuneNow(z.tune) - tuneInfo(z.tune).base) / 12);
+        const rv = Engine.play(pick(z), v, { when: a.next, pan: panOf(a.i), rate: rr });
+        if (rv && z.tune) { rv.tuneAt = tuneNow(z.tune); const l = ringing.get(z.tune) || []; l.push(rv); ringing.set(z.tune, l.slice(-8)); }
         a.next += (1 / st.rate) * (1 + (Math.random() - 0.5) * 0.05);
       }
       if (performance.now() - lastVis > 110) { lastVis = performance.now(); (scene ? visualScene : visual)(a.i, a.j, a.pt, a.vel * 0.8); }
@@ -472,6 +501,7 @@
     const [i, j] = hz;
     down(e.pointerId, i, j, velFrom(e), localPoint(e, i), e.clientY);
     const a = act.get(e.pointerId);
+    if (!a) return;
     a.lx = e.clientX; a.ly = e.clientY;
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
   }, { passive: false });
@@ -480,6 +510,7 @@
     const a = act.get(e.pointerId);
     if (!a) return;
     const z = items[a.i].zones[a.j];
+    if (a.pedal) { setTune(a.pedal, a.m0 + Math.round((a.y0 - e.clientY) / 16)); return; }
     if (z.bend && a.vc) {
       const dy = a.y0 - e.clientY;
       Engine.bend(a.vc, 1 + Math.max(-0.06, Math.min(0.6, dy / 200)));

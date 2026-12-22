@@ -202,7 +202,7 @@
         timpPiece(5, '23インチ', 170, [1300, 540, 0.82], [640, 420, 0.85]),
       ] },
     kbPage('mar', 'マリンバ', ['#1c1410', '#0a0705', '#4a2414'],
-      { prefix: 'mar', samples: ['B2', 'F3', 'C4', 'G4', 'B4', 'F5', 'C6'], lo: 'C3', hi: 'C6', w: 64, Lmax: 300, Lmin: 170, fill: 'url(#gRosewd)', keyC: 'C4', meta: { rv: 0.3 } }),
+      { prefix: 'mar', samples: ['F2', 'C3', 'G3', 'B3', 'F4', 'C5', 'G5', 'B5', 'F6'], lo: 'C3', hi: 'C6', w: 64, Lmax: 300, Lmin: 170, fill: 'url(#gRosewd)', keyC: 'C4', meta: { rv: 0.3 } }),
     kbPage('xyl', 'シロフォン', ['#1c1610', '#0a0805', '#5a3a1a'],
       { prefix: 'xyl', samples: ['G4', 'C5', 'G5', 'C6', 'G6', 'C7'], lo: 'F4', hi: 'C7', w: 74, Lmax: 260, Lmin: 170, fill: 'url(#gXylo)', keyC: 'C5', meta: { rv: 0.25 } }),
     kbPage('vib', 'ビブラフォン', ['#14161a', '#07080a', '#2a3a4a'],

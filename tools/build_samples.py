@@ -156,6 +156,30 @@ def layered(rate, other, og=0.6, orate=1.0, tau=None):
     return post
 
 
+
+def blend(rate, parts, click=0.4, drive=1.7, tau=None, freqs=(760, 1290, 2250), body=None):
+    """いくつもの録音を重ねて厚みを出す（和楽器用）。parts = [(repo, path, rate, gain), ...]"""
+    tk = taiko(rate=1.0, click=click, drive=drive, tau=tau, freqs=freqs) if click is not None else None
+    def post(x, li, nl):
+        x = resample(x, rate)
+        def on(a): return int(np.argmax(np.abs(a) > np.abs(a).max() * 0.05))
+        a = on(x); pk = np.abs(x).max() or 1
+        v = (li + 1) / nl
+        for repo, path, r, g in parts:
+            y = resample(load(fetch(repo, [path])[0]), r)
+            y = y[on(y):] / (np.abs(y).max() or 1) * pk * g * (0.6 + 0.4 * v)
+            n = min(len(y), len(x) - a)
+            if n < len(y):
+                x = np.concatenate([x, np.zeros(len(y) - n)]); n = len(y)
+            x[a:a + n] += y[:n]
+        if body:  # 胴の鳴り：低い音を少し長く響かせる
+            f0, bt, bg = body
+            t = np.arange(len(x) - a) / SR
+            x[a:] += np.sin(2 * np.pi * f0 * t * (1 + 0.04 * np.exp(-t / 0.08))) * np.exp(-t / bt) * pk * bg * v
+        return tk(x, li, nl) if tk else x
+    return post
+
+
 SPEC = {
     # ドラムセット（Virtuosity Drums、複数マイクを混ぜる）
     'kit.kick':  kit('kick', 'snoff', 'kick', max_s=1.2),
@@ -216,16 +240,18 @@ SPEC = {
     'perc.gong': VC(r'/Gong 1/(?:[^/]+/)?gong_(?P<v>p|mf|f|fff)\.wav$', vel_order=['p', 'mf', 'f', 'fff'], layers=4, max_s=9.0),
     'perc.gongEdge': VC(r'/Gong 2/(?:[^/]+/)?hit_(?P<v>light|full)(?P<r>\d)\.mp3$', vel_order=['light', 'full'], max_s=8.0),
     # 和太鼓（近い太鼓の録音を加工）
-    'wa.odaiko': dict(VC(r'/Bass Drum 2/(?:[^/]+/)?bassdrum_hit_(?P<v>mp|mf|f|ff)(?P<r>\d?)\.wav$', vel_order=['mp', 'mf', 'f', 'ff'], layers=4, max_s=5.0),
-                      post=taiko(rate=0.96, click=0.45, drive=1.8, freqs=(620, 1080, 1900))),
+    'wa.odaiko': dict(VC(r'/Bass Drum 2/(?:[^/]+/)?bassdrum_hit_(?P<v>mp|mf|f|ff)(?P<r>\d?)\.wav$', vel_order=['mp', 'mf', 'f', 'ff'], layers=4, max_s=6.0),
+                      post=blend(0.96, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_1.wav', 0.62, 0.7), ('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav', 0.7, 0.35)],
+                                 click=0.4, drive=1.8, freqs=(620, 1080, 1900), body=(58, 1.6, 0.35))),
     'wa.odaikoEdge': dict(VC(r'/Bass Drum 1/(?:[^/]+/)?BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=3.5),
                           post=taiko(rate=0.72, click=0.55, drive=1.7, tau=0.9, freqs=(700, 1200, 2100))),
-    'wa.nagado': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.0),
-                      post=taiko(rate=0.86, click=0.4, drive=1.9, freqs=(780, 1320, 2300))),
+    'wa.nagado': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.5),
+                      post=blend(0.86, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav', 0.95, 0.8), ('vcsl', 'Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_ff.wav', 1.5, 0.4)],
+                                 click=0.38, drive=1.9, freqs=(780, 1320, 2300), body=(92, 0.9, 0.3))),
     'wa.nagadoEdge': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
                           post=taiko(rate=0.95, click=0.6, drive=1.6, tau=0.32, freqs=(820, 1400, 2450))),
-    'wa.shime': dict(VP(r'perc/oh/timbales/timb13_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.0),
-                     post=taiko(rate=1.45, click=0.3, drive=1.4, tau=0.15, freqs=(1500, 2600, 4100))),
+    'wa.shime': dict(VP(r'perc/oh/timbales/timb13_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.2),
+                     post=blend(1.45, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/EthnicLargeStick_rimshot_1.wav', 1.5, 0.35)], click=0.3, drive=1.5, tau=0.22, freqs=(1500, 2600, 4100))),
     'wa.odaikoFuchi': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6), post=shaped(rate=0.5, tau=0.07)),
     'wa.nagadoFuchi': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.5), post=shaped(rate=0.6, tau=0.06)),
     'wa.shimeFuchi': dict(VP(r'perc/oh/woodblock/woodblock_hi_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.4), post=shaped(rate=0.8, tau=0.04)),
@@ -234,7 +260,8 @@ SPEC = {
     # ティンパニ（VCSL Timpani 1：5台）
     **{f'timp.{d}': VC(rf'/Timpani 1/Hit/Timpani{d}_Hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=5.0) for d in range(1, 6)},
     # 鍵盤・メロディ打楽器
-    **pitched('mar', r'/Marimba/(?:[^/]+/)?Marimba_hit_Outrigger_{n}_(?P<v>soft|med|loud)_(?P<r>\d+)\.wav$', ['B2', 'F3', 'C4', 'G4', 'B4', 'F5', 'C6'], max_s=2.5, vel_order=['soft', 'med', 'loud']),
+    # マリンバ：VCSL のファイル名は実際の音より1オクターブ低く書かれている（C4 のファイル ＝ 実際は C5）ので、実際の高さの名前で登録する
+    **{k[:-1] + str(int(k[-1]) + 1): v for k, v in pitched('mar', r'/Marimba/(?:[^/]+/)?Marimba_hit_Outrigger_{n}_(?P<v>soft|med|loud)_(?P<r>\d+)\.wav$', ['F1', 'C2', 'G2', 'B2', 'F3', 'C4', 'G4', 'B4', 'F5'], max_s=2.5, vel_order=['soft', 'med', 'loud']).items()},
     **pitched('xyl', r'/Xylophone/Medium Mallets/Xylo_Medium_{n}_(?P<v>pp|ff)_(?P<r>\d+)_far\.wav$', ['G4', 'C5', 'G5', 'C6', 'G6', 'C7'], max_s=1.5, vel_order=['pp', 'ff']),
     **pitched('vib', r'/Vibraphone/(?:Soft|Hard) Mallets/Vibes_(?P<v>(?:soft|hard)_{n}_v\d)_rr(?P<r>\d)_Main\.wav$', ['C3', 'E3', 'G3', 'B3', 'D4', 'F4', 'A4', 'C5', 'E5'], max_s=4.5, vel_order=['soft_{n}_v1', 'soft_{n}_v2', 'hard_{n}_v3']),
     **pitched('glk', r'/Glockenspiel/(?:[^/]+/)?glock_(?P<v>soft|medium|loud)_{n}_(?P<r>\d+)\.wav$', ['G4', 'C5', 'G5', 'C6', 'G6', 'C7'], max_s=3.0, vel_order=['soft', 'medium', 'loud']),
@@ -290,14 +317,15 @@ SPEC = {
     'sb.apito': VC(r'/Ball Whistle/Main_BallWhistle_(?P<r>Short)-001\.wav$', max_s=1.0),
     'sb.apitoL': VC(r'/Ball Whistle/Main_BallWhistle_(?P<r>Long)-001\.wav$', max_s=3.0),
     # 日本の打楽器（専用の録音が無いので、近い楽器の録音を加工する。おりんは合成音）
-    'jp.kotsuPon': dict(VC(r'/Bongos/BongoH_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.2), post=shaped(rate=0.74)),
+    'jp.kotsuPon': dict(VC(r'/Bongos/BongoH_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.4),
+                        post=blend(0.74, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/congo/open/ethnicHighOpen_hit_f_2.wav', 0.97, 0.45)], click=None)),
     'jp.kotsuTa': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4), post=shaped(rate=0.9, tau=0.04)),
     'jp.ookawa': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.6),
                       post=taiko(rate=1.35, click=0.8, drive=2.2, tau=0.07, freqs=(1750, 2700, 4100))),
     'jp.ookawaS': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4),
                        post=taiko(rate=1.2, click=0.4, drive=1.5, tau=0.045, freqs=(1600, 2500, 3800))),
-    'jp.mokuL': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.9), post=shaped(rate=0.3, tau=0.12)),
-    'jp.mokuS': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.7), post=shaped(rate=0.45, tau=0.09)),
+    'jp.mokuL': dict(VS(r'Percussion/LogDrumLo_MedM_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.0), post=shaped(rate=2.1, tau=0.16)),
+    'jp.mokuS': dict(VS(r'Percussion/LogDrumHi_MedM_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=0.8), post=shaped(rate=3.0, tau=0.11)),
     'jp.suzu': dict(VC(r'/Sleigh Bells/Sleighbells_Hit_rr(?P<r>\d)_Mid\.wav$', max_s=1.5), post=shaped(rate=1.15)),
     'jp.suzuShake': dict(VC(r'/Sleigh Bells/sleighbell(?P<r>[12])_shake1\.wav$', max_s=1.6), post=shaped(rate=1.15)),
     'jp.chappa': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=4.0), post=shaped(rate=0.55)),
@@ -433,6 +461,7 @@ def main():
     p = os.path.join(ROOT, 'js/samples-map.js')
     if only and os.path.exists(p):
         old = json.loads(open(p).read().split('=', 1)[1].rstrip().rstrip(';'))
+        old = {k: v for k, v in old.items() if all(os.path.exists(os.path.join(ROOT, q)) for r in v for q in r)}  # ファイルが無くなった音は消す
     old.update(mp)
     old.update(tabla)
     with open(p, 'w') as f:

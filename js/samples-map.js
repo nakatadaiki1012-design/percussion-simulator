@@ -872,83 +872,6 @@ const SAMPLES = {
    "samples/timp/5_3b.mp3"
   ]
  ],
- "mar.B2": [
-  [
-   "samples/mar/B2_1a.mp3"
-  ],
-  [
-   "samples/mar/B2_2a.mp3"
-  ],
-  [
-   "samples/mar/B2_3a.mp3"
-  ]
- ],
- "mar.F3": [
-  [
-   "samples/mar/F3_1a.mp3"
-  ],
-  [
-   "samples/mar/F3_2a.mp3"
-  ],
-  [
-   "samples/mar/F3_3a.mp3"
-  ]
- ],
- "mar.C4": [
-  [
-   "samples/mar/C4_1a.mp3"
-  ],
-  [
-   "samples/mar/C4_2a.mp3"
-  ],
-  [
-   "samples/mar/C4_3a.mp3"
-  ]
- ],
- "mar.G4": [
-  [
-   "samples/mar/G4_1a.mp3"
-  ],
-  [
-   "samples/mar/G4_2a.mp3"
-  ],
-  [
-   "samples/mar/G4_3a.mp3"
-  ]
- ],
- "mar.B4": [
-  [
-   "samples/mar/B4_1a.mp3"
-  ],
-  [
-   "samples/mar/B4_2a.mp3"
-  ],
-  [
-   "samples/mar/B4_3a.mp3"
-  ]
- ],
- "mar.F5": [
-  [
-   "samples/mar/F5_1a.mp3"
-  ],
-  [
-   "samples/mar/F5_2a.mp3"
-  ],
-  [
-   "samples/mar/F5_3a.mp3"
-  ]
- ],
- "mar.C6": [
-  [
-   "samples/mar/C6_1a.mp3"
-  ],
-  [
-   "samples/mar/C6_2a.mp3"
-  ],
-  [
-   "samples/mar/C6_3a.mp3"
-  ]
- ],
  "xyl.G4": [
   [
    "samples/xyl/G4_1a.mp3"
@@ -2059,6 +1982,105 @@ const SAMPLES = {
  "jp.rinS": [
   [
    "samples/jp/rinS_1a.mp3"
+  ]
+ ],
+ "mar.F2": [
+  [
+   "samples/mar/F2_1a.mp3"
+  ],
+  [
+   "samples/mar/F2_2a.mp3"
+  ],
+  [
+   "samples/mar/F2_3a.mp3"
+  ]
+ ],
+ "mar.C3": [
+  [
+   "samples/mar/C3_1a.mp3"
+  ],
+  [
+   "samples/mar/C3_2a.mp3"
+  ],
+  [
+   "samples/mar/C3_3a.mp3"
+  ]
+ ],
+ "mar.G3": [
+  [
+   "samples/mar/G3_1a.mp3"
+  ],
+  [
+   "samples/mar/G3_2a.mp3"
+  ],
+  [
+   "samples/mar/G3_3a.mp3"
+  ]
+ ],
+ "mar.B3": [
+  [
+   "samples/mar/B3_1a.mp3"
+  ],
+  [
+   "samples/mar/B3_2a.mp3"
+  ],
+  [
+   "samples/mar/B3_3a.mp3"
+  ]
+ ],
+ "mar.F4": [
+  [
+   "samples/mar/F4_1a.mp3"
+  ],
+  [
+   "samples/mar/F4_2a.mp3"
+  ],
+  [
+   "samples/mar/F4_3a.mp3"
+  ]
+ ],
+ "mar.C5": [
+  [
+   "samples/mar/C5_1a.mp3"
+  ],
+  [
+   "samples/mar/C5_2a.mp3"
+  ],
+  [
+   "samples/mar/C5_3a.mp3"
+  ]
+ ],
+ "mar.G5": [
+  [
+   "samples/mar/G5_1a.mp3"
+  ],
+  [
+   "samples/mar/G5_2a.mp3"
+  ],
+  [
+   "samples/mar/G5_3a.mp3"
+  ]
+ ],
+ "mar.B5": [
+  [
+   "samples/mar/B5_1a.mp3"
+  ],
+  [
+   "samples/mar/B5_2a.mp3"
+  ],
+  [
+   "samples/mar/B5_3a.mp3"
+  ]
+ ],
+ "mar.F6": [
+  [
+   "samples/mar/F6_1a.mp3"
+  ],
+  [
+   "samples/mar/F6_2a.mp3"
+  ],
+  [
+   "samples/mar/F6_3a.mp3"
   ]
  ]
 };

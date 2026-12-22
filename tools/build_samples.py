@@ -180,6 +180,24 @@ def blend(rate, parts, click=0.4, drive=1.7, tau=None, freqs=(760, 1290, 2250), 
     return post
 
 
+
+def trash(rate=1.0, tau=None, drive=0.0, hp=0):
+    """シンバルの加工：チャイナ（ガシャッと汚れた音）、スプラッシュ（小さく短い）、スタック用"""
+    def post(x, li, nl):
+        x = resample(x, rate)
+        p = np.abs(x).max() or 1
+        if hp:  # 低い成分を少し削る
+            x = x - np.convolve(x, np.ones(hp) / hp, mode='same')
+        if drive:
+            x = np.tanh(drive * x / p) / np.tanh(drive) * p
+        if tau:
+            on = int(np.argmax(np.abs(x) > p * 0.05))
+            t = np.arange(len(x)) / SR
+            x = x * np.exp(-np.maximum(0, t - on / SR) / tau)
+        return x
+    return post
+
+
 SPEC = {
     # ドラムセット（Virtuosity Drums、複数マイクを混ぜる）
     'kit.kick':  kit('kick', 'snoff', 'kick', max_s=1.2),
@@ -194,6 +212,11 @@ SPEC = {
     'kit.crash': kit('crash', 'crash', 'cym', max_s=4.5),
     'kit.ride':  kit('ride', 'ride', 'cym', max_s=4.0),
     'kit.bell':  kit('ride', 'bell', 'cym', max_s=4.0),
+    # 要塞ドラム用のシンバル
+    'fort.crash2': kit('flatride', 'crash', 'cym', max_s=4.0),
+    'fort.china': dict(kit('crash', 'crash', 'cym', max_s=3.0), post=trash(rate=0.82, tau=1.1, drive=2.6, hp=6)),
+    'fort.splash': dict(kit('crash', 'crash', 'cym', max_s=1.4), post=trash(rate=1.75, tau=0.45, hp=4)),
+    'fort.stack': dict(kit('hh', 'open', 'cym', max_s=0.8), post=trash(rate=0.9, tau=0.16, drive=3.0)),
     # ティンバレス（Virtuosity）
     'timb.hi':   VP(r'perc/oh/timbales/timb13_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=2.0),
     'timb.lo':   VP(r'perc/oh/timbales/timb14_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=2.0),

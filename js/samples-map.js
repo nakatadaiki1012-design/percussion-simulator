@@ -2082,5 +2082,58 @@ const SAMPLES = {
   [
    "samples/mar/F6_3a.mp3"
   ]
+ ],
+ "fort.crash2": [
+  [
+   "samples/fort/crash2_1a.mp3"
+  ],
+  [
+   "samples/fort/crash2_2a.mp3"
+  ],
+  [
+   "samples/fort/crash2_3a.mp3"
+  ]
+ ],
+ "fort.china": [
+  [
+   "samples/fort/china_1a.mp3",
+   "samples/fort/china_1b.mp3"
+  ],
+  [
+   "samples/fort/china_2a.mp3",
+   "samples/fort/china_2b.mp3"
+  ],
+  [
+   "samples/fort/china_3a.mp3",
+   "samples/fort/china_3b.mp3"
+  ]
+ ],
+ "fort.splash": [
+  [
+   "samples/fort/splash_1a.mp3",
+   "samples/fort/splash_1b.mp3"
+  ],
+  [
+   "samples/fort/splash_2a.mp3",
+   "samples/fort/splash_2b.mp3"
+  ],
+  [
+   "samples/fort/splash_3a.mp3",
+   "samples/fort/splash_3b.mp3"
+  ]
+ ],
+ "fort.stack": [
+  [
+   "samples/fort/stack_1a.mp3",
+   "samples/fort/stack_1b.mp3"
+  ],
+  [
+   "samples/fort/stack_2a.mp3",
+   "samples/fort/stack_2b.mp3"
+  ],
+  [
+   "samples/fort/stack_3a.mp3",
+   "samples/fort/stack_3b.mp3"
+  ]
  ]
 };

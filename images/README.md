@@ -205,7 +205,7 @@ Traditional Japanese percussion instruments neatly arranged on a dark red felt c
 Arrange the instruments vertically to fit a tall phone screen, keeping every instrument fully visible.
 ```
 
-## 22. 要塞ドラム（大型ドラムセット）　scene_fort.jpg　← まだ
+## 22. 要塞ドラム（大型ドラムセット）（scene_fort.jpg）✅
 
 ```
 Photorealistic wide landscape photo (16:9) of a huge "fortress" style rock drum kit in a dark recording studio, seen from the front and slightly above (drummer's audience view), the whole kit fully inside the frame with a little floor visible around it.

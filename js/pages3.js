@@ -204,4 +204,10 @@
     .forEach(([id, t]) => Engine.meta(id, { rv: 0.3 }, t));
   Engine.meta('jp.chappa', { rv: 0.3, group: 'chappa' }, 0.5);
   Engine.meta('jp.chappaM', { rv: 0.2, group: 'chappa' }, 0.5);
+
+  // ── 要塞ドラム（大型セット）：写真で叩く。タムは録音の高さを変えて並べる ──
+  PAGES.splice(1, 0, { id: 'fort', name: '要塞ドラム', bg: ['#1b1512', '#0c0a09', '#5a1a1a'], lazy: 1, pieces: [] });
+  [['fort.t1', 'kit.tom1', 1.34], ['fort.t2', 'kit.tom1', 1.18], ['fort.t3', 'kit.tom1', 1.05], ['fort.t4', 'kit.tom1', 0.93],
+    ['fort.t5', 'kit.tom3', 1.12], ['fort.fl1', 'kit.tom3', 0.94], ['fort.fl2', 'kit.tom3', 0.8]]
+    .forEach(([id, src, r]) => Engine.alias(id, src, r, { rv: 0.15 }));
 })();

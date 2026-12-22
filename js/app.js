@@ -138,12 +138,28 @@
   }
 
   // ── 無駄な余白を切る：楽器のある範囲が画面いっぱいになるように拡大する ──
-  function fitView(sel, W, H, labelSel) {
+  // 写真の楽器全体（叩く場所＋揺れる胴など）の範囲を、写真の座標で求める
+  function shapeBox(c) {
+    if (c.e) { const [x, y, rx, ry, rot = 0] = c.e, a = rot * Math.PI / 180, w = Math.hypot(rx * Math.cos(a), ry * Math.sin(a)), h = Math.hypot(rx * Math.sin(a), ry * Math.cos(a)); return [x - w, y - h, x + w, y + h]; }
+    if (c.c) { const [x, y, r] = c.c; return [x - r, y - r, x + r, y + r]; }
+    if (c.r) { const [x, y, w, h] = c.r; return [x, y, x + w, y + h]; }
+    if (c.pt) { const p = c.pt.trim().split(/\s+/).map(q => q.split(',').map(Number)); return [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))]; }
+    return null;
+  }
+  function sceneBox(sc) {
+    let b = [1e9, 1e9, -1e9, -1e9];
+    sc.items.forEach(it => [...it.z, ...(it.mv || []).map(m => m.cl)].forEach(c => {
+      const q = shapeBox(c); if (q) b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])];
+    }));
+    return b;
+  }
+  function fitView(sel, W, H, labelSel, box) {
     const els = svg.querySelectorAll(sel), m = svg.getScreenCTM();
-    if (!els.length || !m) return;
+    if (!m || (!els.length && !box)) return;
     const inv = m.inverse();
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    els.forEach(el => {
+    if (box) [x0, y0, x1, y1] = [Math.max(0, box[0]), Math.max(0, box[1]), Math.min(W, box[2]), Math.min(H, box[3])];
+    else els.forEach(el => {
       const r = el.getBoundingClientRect();
       if (!r.width && !r.height) return;
       [[r.left, r.top], [r.right, r.bottom]].forEach(([cx, cy]) => {
@@ -253,7 +269,7 @@
       mv: (it.mv || []).map((m, k) => ({ m, el: svg.querySelector(`.mv[data-i="${i}"][data-k="${k}"]`), bg: svg.querySelector(`.patch[data-i="${i}"][data-k="${k}"]`) })),
       it,
     }));
-    fitView('.zones .z', W, H, '.labels > g');
+    fitView('.zones .z', W, H, '.labels > g', sceneBox(sc));
   }
   function centerOf(c) {
     if (c.e) return [c.e[0], c.e[1]];

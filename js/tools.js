@@ -4,7 +4,7 @@
 const TOOLS = (() => {
   // どの音を何で叩くか（上から順に最初に当てはまったもの。null = 何も出さない）
   const RULES = [
-    [/^kit\.(kick|hhP)$/, null], [/^kit\./, 'stick'],
+    [/^kit\.(kick|hhP)$/, null], [/^(kit|fort)\./, 'stick'],
     [/^tabla\.ge$/, 'palm'], [/^tabla\./, 'hand'],
     [/^djembe\.(dun|bell)/, 'stick'], [/^djembe\.bass/, 'palm'], [/^djembe\./, 'hand'],
     [/^timb\./, 'stick'],

@@ -1,6 +1,6 @@
 # Gemini 画像プロンプト集
 
-> **今の状況**：18ページ分の写真（`scene_*.jpg`）を組み込み済み。残りはバラフォン（16）だけ。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
+> **今の状況**：全19ページの写真（`scene_*.jpg`）を組み込み済み。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
 > 鍵盤の写真は、手前の列を白鍵、奥の列を黒鍵として左から順に音を割り当てています（Gemini の写真は本物と黒鍵の並びが少し違うことがあります）。
 > 写真の位置合わせは `js/scenes.js` に書いてあります。写真を作り直したら、位置も合わせ直す必要があります。
 
@@ -155,7 +155,7 @@ An orchestral glockenspiel lying open in its case on a stand, seen from the play
 A set of orchestral tubular bells (chimes) hanging from a tall wooden frame, seen from the front. 18 brass tubes in two rows, natural notes in the front row and sharps/flats in the back row, longest tubes on the left getting shorter to the right. All tube tops visible. Dark concert stage.
 ```
 
-## 16. バラフォン（scene_bal.jpg）← まだ
+## 16. バラフォン（scene_bal.jpg）✅
 
 ```
 A traditional West African balafon seen from the player's position and filling the width of the frame: 15 hand-carved wooden bars tied with leather onto a bamboo frame, calabash gourd resonators hanging underneath, largest bars on the left. Earthy, warm light on a dark floor.

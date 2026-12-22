@@ -247,6 +247,7 @@ const SCENES = (() => {
   S.xyl = kbScene('xyl', 'scene_xyl.jpg', 8, 'C4');
   S.vib = kbScene('vib', 'scene_vib.jpg', 8, 'C3');
   S.glk = kbScene('glk', 'scene_glk.jpg', 9, 'G4');
+  S.bal = kbScene('bal', 'scene_bal.jpg', 13, 'C4');
   S.tb = kbScene('tb', 'scene_tb.jpg', 7, 'C4', 'swing');
   {
     const order = ['D6', 'B5', 'G5', 'E5', 'C5', 'A4', 'F4', 'D4', 'C4', 'E4', 'G4', 'B4', 'D5', 'F5', 'A5', 'C6', 'E6'];

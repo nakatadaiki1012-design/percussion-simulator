@@ -61,6 +61,7 @@
   }
 
   function build() {
+    if (typeof DRUMMER !== 'undefined') DRUMMER.setPage(page.id);
     const r = wrap.getBoundingClientRect();
     mode = r.width / Math.max(1, r.height) >= 1.02 ? 'L' : 'P';
     [...act.keys()].forEach(up);
@@ -426,6 +427,25 @@
     list.forEach(vc => Engine.bend(vc, Math.pow(2, (m - vc.tuneAt) / 12), 0.05));
   }
 
+  // ── 外から鳴らす（自動ドラマーなど）：同じ音の場所があれば、そこが叩かれたように動かす ──
+  function findZone(sid) {
+    for (let i = 0; i < items.length; i++) {
+      const zs = items[i].zones || [];
+      for (let j = 0; j < zs.length; j++) if (sounds(zs[j]).includes(sid) && !zs[j].pedal && !zs[j].step) return [i, j];
+    }
+    return null;
+  }
+  window.APP = {
+    hit(sid, vel, when) {
+      const hz = findZone(sid);
+      if (!hz) { Engine.play(sid, vel, { when }); return; }
+      const [i, j] = hz;
+      strike(i, j, vel, null, when);
+      const thisPage = page, ms = Math.max(0, (when - Engine.now()) * 1000);
+      setTimeout(() => { if (page === thisPage) (scene ? visualScene : visual)(i, j, null, vel); }, ms);
+    },
+  };
+
   // ── 音を鳴らす ──
   function panOf(i) {
     const it = items[i];
@@ -584,6 +604,16 @@
   $('s-roll').checked = st.roll; $('s-roll').addEventListener('change', e => { st.roll = e.target.checked; save(); });
   $('s-tool').checked = st.tools; $('s-tool').addEventListener('change', e => { st.tools = e.target.checked; save(); });
   $('s-lab').checked = st.labels; $('s-lab').addEventListener('change', e => { st.labels = e.target.checked; svg.classList.toggle('nolab', !st.labels); save(); });
+  // ── 自動ドラマーの操作パネル ──
+  if (typeof DRUMMER !== 'undefined') {
+    DRUMMER.mount();
+    $('drumBtn').addEventListener('click', () => {
+      Engine.unlock();
+      const box = $('drummer'), open = box.hidden;
+      box.hidden = !open;
+      $('drumBtn').setAttribute('aria-expanded', String(open));
+    });
+  }
   $('gear').addEventListener('click', () => {
     Engine.unlock();
     panel.hidden = false;

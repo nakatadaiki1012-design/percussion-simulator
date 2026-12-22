@@ -435,6 +435,7 @@
     }
     return null;
   }
+  let autoHit = false;   // 自動ドラマーや録音の再生で鳴らすとき（録音しない）
   window.APP = {
     // 今のページで鳴らせる音の一覧（マス目の行に使う）
     soundList() {
@@ -445,11 +446,18 @@
       }));
       return out;
     },
+    // 叩いた場所を光らせて動かすだけ（音は鳴らさない）
+    flash(sid, vel, when) {
+      const hz = findZone(sid); if (!hz) return;
+      const [i, j] = hz, thisPage = page;
+      setTimeout(() => { if (page === thisPage) (scene ? visualScene : visual)(i, j, null, vel); }, Math.max(0, (when - Engine.now()) * 1000));
+    },
     hit(sid, vel, when) {
       const hz = findZone(sid);
-      if (!hz) { Engine.play(sid, vel, { when }); return; }
+      if (!hz) { Engine.play(sid, vel, { when, noRec: true }); return; }
       const [i, j] = hz;
-      strike(i, j, vel, null, when);
+      autoHit = true;
+      try { strike(i, j, vel, null, when); } finally { autoHit = false; }
       const thisPage = page, ms = Math.max(0, (when - Engine.now()) * 1000);
       setTimeout(() => { if (page === thisPage) (scene ? visualScene : visual)(i, j, null, vel); }, ms);
     },
@@ -475,10 +483,10 @@
     if (pt && z.e && !z.bend) rate += 0.012 * Math.min(1, Math.hypot((pt[0] - z.e[0]) / z.e[2], (pt[1] - z.e[1]) / z.e[3]));
     let tuned = null;
     if (z.tune && tuneInfo(z.tune)) { tuned = tuneNow(z.tune); rate *= Math.pow(2, (tuned - tuneInfo(z.tune).base) / 12); }
-    const vc = Engine.play(pick(z), vel, { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
+    const vc = Engine.play(pick(z), vel, { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when, noRec: autoHit });
     if (vc && tuned !== null) { vc.tuneAt = tuned; const l = ringing.get(z.tune) || []; l.push(vc); ringing.set(z.tune, l.slice(-8)); }
     // also = 同時に鳴らすもう1つの音（パンデイロの皮と鈴など）
-    if (z.also) Engine.play(z.also, vel * (z.alsoV || 0.5), { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
+    if (z.also) Engine.play(z.also, vel * (z.alsoV || 0.5), { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when, noRec: autoHit });
     if (!when) (scene ? visualScene : visual)(i, j, pt, vel);
     return vc;
   }
@@ -616,6 +624,7 @@
   // ── 自動ドラマーの操作パネル ──
   if (typeof DRUMMER !== 'undefined') {
     DRUMMER.mount();
+    if (typeof REC !== 'undefined') REC.mount();
     $('drumBtn').addEventListener('click', () => {
       Engine.unlock();
       const box = $('drummer'), open = box.hidden;

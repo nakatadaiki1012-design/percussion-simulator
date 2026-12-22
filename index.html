@@ -26,7 +26,7 @@
 </main>
 <section id="drummer" hidden aria-label="自動ドラマーとマス目">
   <div class="dr-row">
-    <div class="dr-mode" role="group" aria-label="モード"><button data-m="auto">自動ドラマー</button><button data-m="grid">マス目</button></div>
+    <div class="dr-mode" role="group" aria-label="モード"><button data-m="auto">自動ドラマー</button><button data-m="grid">マス目</button><button data-m="rec">録音</button></div>
     <button id="dr-play" aria-pressed="false">▶ 叩かせる</button>
     <label>テンポ <output id="dr-bpm-o"></output><input id="dr-bpm" type="range" min="50" max="220" step="1"></label>
   </div>
@@ -35,6 +35,22 @@
     <label>激しさ<input id="dr-inten" type="range" min="0" max="1" step="0.01"></label>
     <label>複雑さ<input id="dr-cx" type="range" min="0" max="1" step="0.01"></label>
     <label class="chk"><input id="dr-fill" type="checkbox"> フィル</label>
+  </div>
+  <div class="dr-rec">
+    <div class="dr-row">
+      <button id="rc-rec" class="rc-big" aria-pressed="false">● 録音</button>
+      <button id="rc-play" class="gb">▶ 再生</button>
+      <button id="rc-undo" class="gb">↶ 1つ戻す</button>
+      <button id="rc-clear" class="gb">全部消す</button>
+      <button id="rc-exp" class="gb">⤓ 書き出し</button>
+    </div>
+    <div class="rc-bar"><div id="rc-pos"></div><span id="rc-count"></span></div>
+    <div class="dr-row">
+      <label>長さ<select id="rc-bars"><option value="1">1小節</option><option value="2">2小節</option><option value="4">4小節</option><option value="8">8小節</option></select></label>
+      <label class="chk"><input id="rc-metro" type="checkbox"> メトロノーム</label>
+      <label class="chk"><input id="rc-quant" type="checkbox"> ズレを直す</label>
+      <span class="gh" id="rc-msg"></span>
+    </div>
   </div>
   <div class="dr-grid">
     <div id="grid"></div>
@@ -68,6 +84,7 @@
 <script src="js/scenes-kb.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/drummer.js"></script>
+<script src="js/rec.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

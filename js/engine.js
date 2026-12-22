@@ -20,7 +20,8 @@ const Engine = (() => {
   const pending = new Map();   // id -> Promise
   const rvBus = new Map();
   let voices = [];
-  const MAX_VOICES = 40;
+  const MAX_VOICES = 32;     // 同時に鳴らす音の上限（多すぎるとスマホで音が途切れる）
+  const PER_ID = 3;          // 同じ音が重なってよい数（それより前の響きは自然に消す）
   const st = { volume: 0.9, reverb: 0.35 };
   let NOISE = null;
 
@@ -55,8 +56,8 @@ const Engine = (() => {
     NOISE = makeNoise(ctx.sampleRate);
     SND.setNoise(NOISE);
     comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -8; comp.knee.value = 8; comp.ratio.value = 4;
-    comp.attack.value = 0.002; comp.release.value = 0.15;
+    comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 2.5;
+    comp.attack.value = 0.004; comp.release.value = 0.25;
     master = ctx.createGain(); master.gain.value = st.volume;
     dry = ctx.createGain();
     revIn = ctx.createGain();
@@ -65,8 +66,8 @@ const Engine = (() => {
     dry.connect(master); revIn.connect(conv); conv.connect(revRet); revRet.connect(master);
     // 最後に「天井」を作り、たくさん重なっても音が割れない（バリバリいわない）ようにする
     limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
-    limiter.attack.value = 0.001; limiter.release.value = 0.1;
+    limiter.threshold.value = -1.5; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.001; limiter.release.value = 0.2;
     master.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
   }
 
@@ -197,8 +198,10 @@ const Engine = (() => {
     for (const vc of voices) if (vc.group === group && !vc.dead && vc.t < when + 0.001) fadeOut(vc, when);
   }
 
+  let onPlay = null;           // 録音用：叩いた音を知らせる
   function play(id, vel = 0.8, o = {}) {
     init();
+    if (onPlay && !o.noRec) try { onPlay(id, vel, o); } catch (e) {}
     const sid = srcOf(id), S = smp.get(sid);
     if (!S && hasRec(sid)) {
       const t0 = ctx.currentTime;
@@ -258,11 +261,35 @@ const Engine = (() => {
       ensure(id);
       setTimeout(() => { vc.dead = true; }, def.dur * 1000 + 500);
     }
+    vc.id = id;
+    // 同じ音を何度も叩いたら、古い響きから自然に消していく（響きが溜まって新しい音が埋もれないように）
+    const same = voices.filter(x => !x.dead && x.id === id && x.t <= when);
+    for (let k = 0; k <= same.length - PER_ID; k++) fadeOut(same[k], when, 0.06);
     voices.push(vc);
-    if (voices.length > 80) voices = voices.filter(x => !x.dead);
-    const live = voices.filter(x => !x.dead);
-    if (live.length > MAX_VOICES) fadeOut(live[0], when, 0.03);
+    voices = voices.filter(x => !x.dead);
+    if (voices.length > MAX_VOICES) fadeOut(voices[0], when, 0.03);
+    // 鳴らしてから十分時間がたった音は「終わった」とみなす（onended が来ない場合の保険）
+    if (vc.src) setTimeout(() => { vc.dead = true; }, ((take && (take.dur || take.b.duration)) || (b && b[b.length - 1].duration) || 3) * 1000 / ((vc.base) || 1) + 800);
     return vc;
+  }
+
+  // メトロノームのクリック音（1拍目は高く）
+  function click(when, accent) {
+    init();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = accent ? 1760 : 1175;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.32, when + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + 0.05);
+    o.connect(g); g.connect(comp);
+    o.start(when); o.stop(when + 0.06);
+  }
+  // 書き出し用：最終的に出ている音をそのまま取り出す
+  let tapNode = null;
+  function stream() {
+    init();
+    if (!tapNode) { tapNode = ctx.createMediaStreamDestination(); limiter.connect(tapNode); }
+    return tapNode.stream;
   }
 
   function bend(vc, ratio, tc = 0.03) {
@@ -285,5 +312,5 @@ const Engine = (() => {
   function alias(id, src, rate, meta) { ALIAS[id] = [src, rate]; if (meta) META[id] = meta; }
   function meta(id, m, trim) { META[id] = m; if (trim) STRIM[id] = trim; }
 
-  return { init, unlock, play, bend, preload, ensure, set, now, latency, ready, recorded, alias, meta, st };
+  return { init, unlock, play, click, stream, setOnPlay: f => { onPlay = f; }, bend, preload, ensure, set, now, latency, ready, recorded, alias, meta, st };
 })();

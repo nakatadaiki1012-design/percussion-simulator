@@ -130,7 +130,7 @@ const DRUMMER = (() => {
     ] },
   ];
 
-  const st = Object.assign({ style: 'rock8', bpm: 0, inten: 0.5, cx: 0.4, fills: true, mode: 'auto', gbpm: 100 }, JSON.parse(localStorage.getItem('drummer') || '{}'));
+  const st = Object.assign({ style: 'rock8', bpm: 0, inten: 0.5, cx: 0.4, fills: true, mode: 'auto', gbpm: 100, rbpm: 100 }, JSON.parse(localStorage.getItem('drummer') || '{}'));
   const save = () => localStorage.setItem('drummer', JSON.stringify(st));
   // マス目：ページごとに保存。rows = [{ sid, label }], cells[行][マス] = 0（なし）/1（普通）/2（強く）
   const GRIDS = JSON.parse(localStorage.getItem('grids') || '{}');
@@ -144,7 +144,7 @@ const DRUMMER = (() => {
     return { own, any };
   };
   const styleById = id => STYLES.find(s => s.id === id) || STYLES[0];
-  const tempo = () => (st.mode === 'grid' ? st.gbpm : st.bpm || styleById(st.style).bpm);
+  const tempo = () => (st.mode === 'grid' ? st.gbpm : st.mode === 'rec' ? st.rbpm : st.bpm || styleById(st.style).bpm);
 
   const VEL = { X: 1, x: 0.78, o: 0.55, c: 0.7, C: 0.7, g: 0.28 };
   function plays(ch) {
@@ -222,6 +222,7 @@ const DRUMMER = (() => {
 
   async function start() {
     Engine.unlock();
+    if (typeof REC !== 'undefined' && REC.playing) REC.stop();
     if (st.mode === 'grid') {
       await Engine.preload(grid().rows.map(r => r.sid));
       playing = true; step = 0; bar = 0; nextT = Engine.now() + 0.08;
@@ -342,12 +343,13 @@ const DRUMMER = (() => {
     $('#dr-bpm').value = tempo();
     $('#dr-play').addEventListener('click', () => (playing ? stop() : start()));
     $('#dr-style').addEventListener('change', e => { st.style = e.target.value; st.bpm = 0; $('#dr-bpm').value = tempo(); save(); if (playing) start(); render(); });
-    $('#dr-bpm').addEventListener('input', e => { if (st.mode === 'grid') st.gbpm = +e.target.value; else st.bpm = +e.target.value; save(); render(); });
+    $('#dr-bpm').addEventListener('input', e => { if (st.mode === 'grid') st.gbpm = +e.target.value; else if (st.mode === 'rec') st.rbpm = +e.target.value; else st.bpm = +e.target.value; save(); render(); });
     $('#dr-inten').addEventListener('input', e => { st.inten = +e.target.value; save(); });
     $('#dr-cx').addEventListener('input', e => { st.cx = +e.target.value; save(); });
     $('#dr-fill').addEventListener('change', e => { st.fills = e.target.checked; save(); });
     root.querySelectorAll('.dr-mode button').forEach(b => b.addEventListener('click', () => {
-      const was = playing; if (was) stop();
+      const was = playing && b.dataset.m !== 'rec'; if (playing) stop();
+      if (typeof REC !== 'undefined' && REC.playing) REC.stop();
       st.mode = b.dataset.m; save(); $('#dr-bpm').value = tempo();
       if (st.mode === 'grid') drawGrid();
       render(); if (was) start();
@@ -368,5 +370,5 @@ const DRUMMER = (() => {
     if (st.mode === 'grid') drawGrid();
     render();
   }
-  return { mount, setPage, start, stop, get playing() { return playing; }, STYLES };
+  return { mount, setPage, start, stop, tempo, get playing() { return playing; }, STYLES };
 })();

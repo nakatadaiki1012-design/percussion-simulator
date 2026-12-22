@@ -100,24 +100,24 @@
     keymap = new Map();
     const pool = '1234567890qwertyuiopasdfghjklzxcvnm'.split('').filter(k => !page.pieces.some(p => p.zones.some(z => z.k === k)));
     page.pieces.forEach((pc, i) => {
-      const [x, y, s] = pc[mode];
+      const [x, y, s, rot = 0] = pc[mode];
       const fs = Math.max(15, Math.min(34, 13 / (pxPerUnit * s)));
       let zones = '', labels = '';
       pc.zones.forEach((z, j) => {
-        const key = z.k || pool.shift();
+        const key = z.k || (z.nok ? null : pool.shift());
         if (key) keymap.set(key, [i, j]);
         z._key = key;
         zones += `${zoneShape(z)} class="z" data-i="${i}" data-j="${j}"/>`;
         if (z.t) {
           const [lx, ly] = zoneCenter(z);
-          labels += `<g transform="translate(${ART.f(lx)} ${ART.f(ly)})"><text font-size="${ART.f(fs)}" stroke-width="${ART.f(fs / 4)}">${z.t}</text>`;
+          labels += `<g transform="translate(${ART.f(lx)} ${ART.f(ly)})${rot ? ` rotate(${-rot})` : ''}"><text font-size="${ART.f(fs)}" stroke-width="${ART.f(fs / 4)}">${z.t}</text>`;
           let dy = fs * 1.05;
           if (z.h) { labels += `<text class="h" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">${z.h}</text>`; dy += fs * 0.85; }
           if (hover && key) labels += `<text class="kb" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">[${key === ' ' ? 'Space' : key.toUpperCase()}]</text>`;
           labels += '</g>';
         }
       });
-      h += `<g class="piece${pc.anim === 'swing' ? ' swing' : ''}" data-i="${i}" transform="translate(${x} ${y}) scale(${s})"><g class="art">${pc.art}</g><g class="zones">${zones}</g><g class="fx"></g><g class="labels">${labels}</g></g>`;
+      h += `<g class="piece${pc.anim === 'swing' ? ' swing' : ''}" data-i="${i}" transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ''} scale(${s})"><g class="art">${pc.art}</g><g class="zones">${zones}</g><g class="fx"></g><g class="labels">${labels}</g></g>`;
     });
     svg.innerHTML = h;
     svg.classList.toggle('nolab', !st.labels);
@@ -198,7 +198,7 @@
       }
       let zs = '';
       it.z.forEach((z, j) => {
-        const key = z.k || pool.shift();
+        const key = z.k || (z.nok ? null : pool.shift());
         if (key) keymap.set(key, [i, j]);
         zs += `${zoneShape(z)} class="z" data-i="${i}" data-j="${j}"/>`;
         if (z.t) {
@@ -309,7 +309,7 @@
   }
 
   // ── スティックや手を出す ──
-  const ART_CM = { kit: 7, tabla: 15, djembe: 8, timbales: 8, conga: 8.5, cajon: 9, orch: 6.5, wa: 6, perc: 8 };
+  const ART_CM = { kit: 7, tabla: 15, djembe: 8, timbales: 8, conga: 8.5, cajon: 9, orch: 6.5, wa: 6, perc: 8, timp: 5, mar: 7, xyl: 9, vib: 7, glk: 12, tb: 6, bal: 8, kal: 22, world: 8, perc2: 8 };
   function showTool(z, container, x, y, cm, left, vel) {
     if (!st.tools || reduce) return;
     const kind = TOOLS.kindFor(sounds(z)[0]);
@@ -337,6 +337,7 @@
     pulse: [[{ transform: 'scale(1)' }, { transform: 'scale(.982)' }, { transform: 'scale(1)' }], 130],
     wobble: [[{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(2.2deg) scale(.975,.99)' }, { transform: 'rotate(-1.2deg) scale(.99,.985)' }, { transform: 'rotate(.4deg)' }, { transform: 'rotate(0) scale(1)' }], 650],
     swing: [[{ transform: 'rotate(0)' }, { transform: 'rotate(2.5deg)' }, { transform: 'rotate(-1.5deg)' }, { transform: 'rotate(0)' }], 900],
+    still: [[{ opacity: 1 }, { opacity: 1 }], 10],
     shake: [[{ transform: 'translate(0,0)' }, { transform: 'translate(-5px,2px)' }, { transform: 'translate(4px,-2px)' }, { transform: 'translate(0,0)' }], 160],
   };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -378,7 +379,7 @@
     let rate = 1 + (Math.random() - 0.5) * 0.008;
     if (pt && z.c) rate += 0.012 * Math.min(1, Math.hypot(pt[0] - z.c[0], pt[1] - z.c[1]) / z.c[2]);
     if (pt && z.e && !z.bend) rate += 0.012 * Math.min(1, Math.hypot((pt[0] - z.e[0]) / z.e[2], (pt[1] - z.e[1]) / z.e[3]));
-    const vc = Engine.play(pick(z), vel, { rate, pan: panOf(i), when });
+    const vc = Engine.play(pick(z), vel, { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
     if (!when) (scene ? visualScene : visual)(i, j, pt, vel);
     return vc;
   }
@@ -532,7 +533,8 @@
   // ── 音の書き出し：今のページを先に、残りは後で ──
   function preloadAll() {
     const first = page.pieces.flatMap(p => p.zones.flatMap(sounds));
-    Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])]));
+    // 追加のページ（lazy）は、開いた時に読み込む
+    Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.filter(p => !p.lazy).flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])]));
   }
 
   page = pageFromHash();

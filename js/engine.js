@@ -168,7 +168,7 @@ const Engine = (() => {
   function play(id, vel = 0.8, o = {}) {
     init();
     const sid = srcOf(id), S = smp.get(sid);
-    const def = SND.D[id] || (S ? { rv: 0.15, trim: 1, ...(META[id] || {}) } : null);
+    const def = SND.D[id] || (S ? { rv: 0.15, trim: 1, ...(META[sid] || {}), ...(META[id] || {}) } : null);
     if (!def) return null;
     const when = Math.max(o.when || 0, ctx.currentTime);
     if (def.group) cut(def.group, when);
@@ -183,7 +183,7 @@ const Engine = (() => {
       if (row.length > 1 && lastRR.get(sid + li) === k) k = (k + 1) % row.length;
       lastRR.set(sid + li, k);
       take = row[k];
-      g.gain.value = (STRIM[id] || 0.85) * (0.72 + 0.28 * (x - li)) * (li === 0 ? 0.6 + 0.4 * v * S.length : 1);
+      g.gain.value = (STRIM[id] || STRIM[sid] || 0.85) * (0.72 + 0.28 * (x - li)) * (li === 0 ? 0.6 + 0.4 * v * S.length : 1);
     }
     // 柔らかい音の層がない長い音は、フィルターで弱く聞こえるようにする
     if (b && b.length === 1 && vel < 0.6) {
@@ -201,6 +201,7 @@ const Engine = (() => {
       const src = ctx.createBufferSource();
       src.buffer = take.b;
       src.playbackRate.value = (o.rate || 1) * (ALIAS[id] ? ALIAS[id][1] : 1);
+      vc.base = src.playbackRate.value;
       src.connect(head);
       src.start(when, take.off);
       src.onended = () => { vc.dead = true; try { out.disconnect(); } catch (e) {} };
@@ -209,6 +210,7 @@ const Engine = (() => {
       const src = ctx.createBufferSource();
       src.buffer = b.length > 1 && vel < 0.62 ? b[0] : b[b.length - 1];
       src.playbackRate.value = o.rate || 1;
+      vc.base = src.playbackRate.value;
       src.connect(head);
       src.start(when);
       src.onended = () => { vc.dead = true; try { out.disconnect(); } catch (e) {} };
@@ -242,6 +244,9 @@ const Engine = (() => {
   const latency = () => ctx ? Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000) : 0;
   const ready = () => bufs.size + smp.size;
   const recorded = () => smp.size;
+  // 鍵盤など：録音がない音の高さを、近い録音の高さを変えて作る
+  function alias(id, src, rate, meta) { ALIAS[id] = [src, rate]; if (meta) META[id] = meta; }
+  function meta(id, m, trim) { META[id] = m; if (trim) STRIM[id] = trim; }
 
-  return { init, unlock, play, bend, preload, ensure, set, now, latency, ready, recorded, st };
+  return { init, unlock, play, bend, preload, ensure, set, now, latency, ready, recorded, alias, meta, st };
 })();

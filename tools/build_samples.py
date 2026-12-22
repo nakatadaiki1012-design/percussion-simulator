@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.environ.get('SAMPLE_LIBS', '/home/user/sgossner')
-REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl'}
+REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl', 'wp': 'world-percussion'}
 SR = 44100
 _lists = {}
 
@@ -72,6 +72,18 @@ def kit(part, art, mics, max_s=3, **kw):
 
 VC = lambda pat, max_s=3, **kw: dict(repo='vcsl', layers=pick('vcsl', pat, **kw), max_s=max_s)
 VP = lambda pat, max_s=3, **kw: dict(repo='virt', layers=pick('virt', pat, **kw), max_s=max_s)
+
+# ── 音の高さがある楽器：録音されている音ごとに「楽器.音名」で登録する（# は s に） ──
+def pitched(prefix, pat, notes, max_s=3, vel_order=None, **kw):
+    out = {}
+    for n in notes:
+        vo = [v.format(n=n) for v in vel_order] if vel_order else None
+        out[f'{prefix}.{n.replace("#", "s")}'] = VC(pat.format(n=re.escape(n)), max_s=max_s, vel_order=vo, **kw)
+    return out
+
+
+WP = lambda pat, max_s=2, **kw: dict(repo='wp', layers=[[f for f in files('wp') if re.search(pat, f)]], auto=True, max_s=max_s, **kw)
+
 
 # ── 和太鼓用の加工（本物の和太鼓の録音が無いので、近い太鼓の録音を加工する） ──
 def resample(x, rate):
@@ -195,6 +207,42 @@ SPEC = {
     'wa.shimeFuchi': dict(VP(r'perc/oh/woodblock/woodblock_hi_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.4), post=shaped(rate=0.8, tau=0.04)),
     'wa.kane': dict(VC(r'/Anvil/(?:[^/]+/)?Anvil_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=2.0), post=shaped(rate=1.15)),
     'wa.kaneMute': dict(VC(r'/Anvil/(?:[^/]+/)?Anvil_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4), post=shaped(rate=1.15, tau=0.045)),
+    # ティンパニ（VCSL Timpani 1：5台）
+    **{f'timp.{d}': VC(rf'/Timpani 1/Hit/Timpani{d}_Hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=5.0) for d in range(1, 6)},
+    # 鍵盤・メロディ打楽器
+    **pitched('mar', r'/Marimba/(?:[^/]+/)?Marimba_hit_Outrigger_{n}_(?P<v>soft|med|loud)_(?P<r>\d+)\.wav$', ['B2', 'F3', 'C4', 'G4', 'B4', 'F5', 'C6'], max_s=2.5, vel_order=['soft', 'med', 'loud']),
+    **pitched('xyl', r'/Xylophone/Medium Mallets/Xylo_Medium_{n}_(?P<v>pp|ff)_(?P<r>\d+)_far\.wav$', ['G4', 'C5', 'G5', 'C6', 'G6', 'C7'], max_s=1.5, vel_order=['pp', 'ff']),
+    **pitched('vib', r'/Vibraphone/(?:Soft|Hard) Mallets/Vibes_(?P<v>(?:soft|hard)_{n}_v\d)_rr(?P<r>\d)_Main\.wav$', ['C3', 'E3', 'G3', 'B3', 'D4', 'F4', 'A4', 'C5', 'E5'], max_s=4.5, vel_order=['soft_{n}_v1', 'soft_{n}_v2', 'hard_{n}_v3']),
+    **pitched('glk', r'/Glockenspiel/(?:[^/]+/)?glock_(?P<v>soft|medium|loud)_{n}_(?P<r>\d+)\.wav$', ['G4', 'C5', 'G5', 'C6', 'G6', 'C7'], max_s=3.0, vel_order=['soft', 'medium', 'loud']),
+    **pitched('tb', r'/Tubular Bells 2/(?:[^/]+/)?TB_hit_{n}_v(?P<v>\d)_(?P<r>\d)\.wav$', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5'], max_s=6.0),
+    **pitched('bal', r'/Balafon/Traditional Mallet/EthnicXylo_tradM_{n}_vl(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', ['C#3', 'F3', 'C4', 'F4', 'C5', 'F5'], max_s=1.5),
+    **pitched('kal', r'/Kalimba, Tanzania/(?:[^/]+/)?MBira3_pluck_Main_{n}_k(?P<r>\d+)(?:alt)?_50_100_rr\d\.wav$', ['C#4', 'D4', 'D#4', 'F4', 'G4', 'A#4', 'B4', 'C#5', 'E5', 'F#5', 'G#5', 'C#6'], max_s=3.0, rrs=1),
+    # ワールド
+    'dar.doum': WP(r'samples/Darbuka/doom_', max_s=1.2),
+    'dar.tek': WP(r'samples/Darbuka/tak_', max_s=0.6),
+    'dar.pa': WP(r'samples/Darbuka/pa_', max_s=0.6),
+    'fd.L': VC(r'/Frame Drum/HDrumL_Hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=2.0),
+    'fd.Lm': VC(r'/Frame Drum/HDrumL_HitMuted_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=0.8),
+    'fd.S': VC(r'/Frame Drum/HDrumS_Hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.5),
+    'fd.Sm': VC(r'/Frame Drum/HDrumS_HitMuted_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=0.6),
+    'slit.hi': VC(r'/Slit Drum/LogDrumHi_MedM_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.5),
+    'slit.lo': VC(r'/Slit Drum/LogDrumLo_MedM_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.5),
+    # 小物2
+    'p2.cast': WP(r'samples/Castanets/', max_s=0.4),
+    'p2.mara': WP(r'samples/Maracas/01_', max_s=0.5),
+    'p2.mara2': WP(r'samples/Maracas/02_', max_s=0.5),
+    'p2.cabHit': VC(r'/Cabasa/Cabasa1_Hit_rr(?P<r>\d)_Mid\.wav$', max_s=0.6),
+    'p2.cabRub': VC(r'/Cabasa/Cabasa1_Rub_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.2),
+    'p2.sleighHit': VC(r'/Sleigh Bells/Sleighbells_Hit_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
+    'p2.sleighShake': VC(r'/Sleigh Bells/sleighbell(?P<r>[12])_shake1\.wav$', max_s=1.5),
+    'p2.vslap': VC(r'/Vibraslap/(?:[^/]+/)?vibraslap_rr(?P<r>\d)\.wav$', max_s=2.0),
+    'p2.ratchet': VC(r'/Ratchet/Ratchet2_Fast_rr(?P<r>\d)_Mid\.wav$', max_s=2.0),
+    'p2.ratchetTick': VC(r'/Ratchet/Ratchet2_Crank_v1_rr(?P<r>\d)_Mid\.wav$', max_s=0.3),
+    'p2.slap': VC(r'/Slapstick/slapstick_(?:(?P<v>quiet)_)?rr(?P<r>\d)\.wav$', vel_order=['quiet', '0'], max_s=0.5),
+    'p2.brake': VC(r'/Brake Drum/BrakeDrum2_Hammer3_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=2.5),
+    'p2.btree': VC(r'/Bell Tree/(?:[^/]+/)?BellTree_Stroke_(?P<r>\d+)_Mid\.wav$', rrs=3, max_s=3.0),
+    'p2.flex': VC(r'/Flexatone/flexatone_(?P<r>slap1|slap2|fast)\.wav$', rrs=3, max_s=2.0),
+    'p2.anvil': VC(r'/Anvil/Anvil_Hit2_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),
 }
 
@@ -202,7 +250,14 @@ SPEC = {
 def process(spec):
     """読み込み → マイクを混ぜる → 頭の無音を削る → 尻尾を切る。全テイクを同じ倍率で正規化して強弱を保つ"""
     out, repo = [], spec['repo']
-    for li, layer in enumerate(spec['layers']):
+    if spec.get('auto'):  # 強さの区別が無い素材：音の大きさで並べて、弱・中・強に分ける
+        allx = [load(fetch(repo, [f])[0]) for row in spec['layers'] for f in row]
+        allx.sort(key=lambda x: np.sqrt(np.mean(x[:int(SR * 0.2)] ** 2)))
+        L, R = spec.get('auto_layers', 3), spec.get('rrs', 2)
+        chunks = [allx[i * len(allx) // L:(i + 1) * len(allx) // L] for i in range(L)]
+        spec = dict(spec, layers=[[None] * min(R, len(c)) for c in chunks if c])
+        out = [c[len(c) // 2 - min(R, len(c)) // 2:][:min(R, len(c))] for c in chunks if c]
+    for li, layer in enumerate([] if out else spec['layers']):
         row = []
         for path in layer:
             if spec.get('mics'):

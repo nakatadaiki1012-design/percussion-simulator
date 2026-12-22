@@ -14,6 +14,9 @@ const TOOLS = (() => {
     [/^wa\.kane/, 'rod'], [/^wa\./, 'bachi'],
     [/^perc\.tri$/, 'rod'], [/^perc\.tambHit/, 'hand'], [/^perc\.(cowbell|agogo|wb)/, 'stick'],
     [/^perc\.gong(Edge)?$/, 'mallet'], [/^perc\.chimes/, 'hand'],
+    [/^(timp|mar|xyl|vib|glk|tb|bal|slit)\./, 'mallet'],
+    [/^dar\.doum/, 'palm'], [/^(dar|fd)\./, 'hand'],
+    [/^p2\.(cabHit|sleighHit|btree)/, 'hand'], [/^p2\.(brake|anvil)/, 'stick'],
   ];
   function kindFor(sid) {
     for (const [re, k] of RULES) if (re.test(sid)) return k;

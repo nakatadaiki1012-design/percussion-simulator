@@ -1,5 +1,9 @@
 # Gemini 画像プロンプト集
 
+> **今の状況**：8ページ分の写真（`scene_*.jpg`）を組み込み済み。横画面では写真の上で叩けて、叩くと写真の楽器が動きます。
+> まだ写真がないのは **「7. 大太鼓・小太鼓」（scene_orch.jpg）** だけです。
+> 写真の位置合わせは `js/scenes.js` に書いてあります。写真を作り直したら、位置も合わせ直す必要があります。
+
 ## 考え方：楽器ごとではなく「ページごとに1枚の写真」
 
 今の絵がリアルに見えない一番の理由は、楽器を1つずつ真上から描いて並べているため、光の当たり方や角度がバラバラなことです。
@@ -31,7 +35,7 @@ No people, no hands, no drumsticks lying on the heads, no text, no logos, no bra
 
 ---
 
-## 1. ドラム（ファイル名：scene_kit.png）
+## 1. ドラム（ファイル名：scene_kit.jpg）✅
 
 ```
 A complete five-piece acoustic drum kit in deep wine-red lacquer with chrome hardware, seen from the drummer's seat.
@@ -42,7 +46,7 @@ All drum heads are white coated heads, clearly visible and facing up toward the 
 The kit stands on a dark red Persian rug in a dim recording studio.
 ```
 
-## 2. タブラ（scene_tabla.png）
+## 2. タブラ（scene_tabla.jpg）✅
 
 ```
 An Indian tabla pair placed on round cloth ring cushions on a deep red patterned carpet, seen from the player's seat.
@@ -52,7 +56,7 @@ leather straps and small cylindrical wooden tuning blocks around its body.
 Both heads face upward toward the camera and fill most of the frame. Warm, intimate lighting like a concert of Indian classical music.
 ```
 
-## 3. ジェンベ（scene_djembe.png）
+## 3. ジェンベ（scene_djembe.jpg）✅
 
 ```
 A West African djembe and a dunun drum on a dark wooden stage floor, seen from above at the player's position.
@@ -60,7 +64,7 @@ On the left, large: the djembe with a natural goatskin head (light tan with smal
 On the right: a dunun (cylindrical bass drum lying on its side, cowhide head facing the camera) with a small iron bell mounted on top of it.
 ```
 
-## 4. ティンバレス（scene_timbales.png）
+## 4. ティンバレス（scene_timbales.jpg）✅
 
 ```
 A pair of Latin timbales on a chrome stand, seen from the player's position.
@@ -68,7 +72,7 @@ The smaller drum (13 inch) on the left and the larger drum (14 inch) on the righ
 Two black cowbells mounted on a bar between and above the drums, the left cowbell larger than the right.
 ```
 
-## 5. コンガ・ボンゴ（scene_conga.png）
+## 5. コンガ・ボンゴ（scene_conga.jpg）✅
 
 ```
 Three wooden conga drums standing in a row, seen from the player's position: quinto (smallest) on the left, conga in the middle, tumba (largest) on the right.
@@ -76,7 +80,7 @@ Natural honey-colored wood staves, chrome rims and tuning lugs, natural rawhide 
 In front of them, at the bottom center: a pair of wooden bongos (small drum on the left, larger on the right) joined by a center block.
 ```
 
-## 6. カホン（scene_cajon.png）
+## 6. カホン（scene_cajon.jpg）✅
 
 ```
 A Peruvian cajon (wooden box drum) seen from straight in front at the player's eye level, standing on a dark wooden floor.
@@ -84,7 +88,7 @@ The front playing surface (tapa) is a light birch plywood panel with visible woo
 The cajon fills the center of the frame vertically.
 ```
 
-## 7. 大太鼓・小太鼓（scene_orch.png）
+## 7. 大太鼓・小太鼓（scene_orch.jpg）← まだ
 
 ```
 Concert percussion for a Japanese school brass band, on a dark stage.
@@ -93,7 +97,7 @@ On the right, lower: a concert snare drum on a stand with a white coated head fa
 Upper right: a pair of hand-held clash cymbals with leather straps, shown side by side facing the camera.
 ```
 
-## 8. 和太鼓（scene_wa.png）
+## 8. 和太鼓（scene_wa.jpg）✅
 
 ```
 A Japanese taiko set on a polished hinoki wooden stage, dramatic warm spotlight, seen from the player's position.
@@ -103,7 +107,7 @@ On the right: a shime-daiko (small tightly-tuned drum) on a low stand, white hea
 Upper right: an atarigane (small brass hand gong used in Japanese festivals) with a red cord.
 ```
 
-## 9. トライアングル・小物（scene_perc.png）
+## 9. トライアングル・小物（scene_perc.jpg）✅
 
 ```
 A collection of small hand percussion instruments neatly arranged on a dark velvet cloth on a table, seen from above at about 70 degrees,

@@ -13,6 +13,19 @@
   Engine.st.volume = st.volume; Engine.st.reverb = st.reverb;
 
   let page = PAGES[0], mode = 'L', built = [], keymap = new Map();
+  let items = [], scene = null; // 今の画面で叩けるもの（絵の楽器 or 写真の楽器）
+  const sceneImg = new Map();     // 写真ファイル名 -> 'ok' | 'ng' | Promise
+  function loadScene(f) {
+    if (!sceneImg.has(f)) {
+      sceneImg.set(f, new Promise(res => {
+        const im = new Image();
+        im.onload = () => { sceneImg.set(f, 'ok'); res(); };
+        im.onerror = () => { sceneImg.set(f, 'ng'); res(); };
+        im.src = 'images/' + f;
+      }));
+    }
+    return sceneImg.get(f);
+  }
   const imgState = new Map(); // ファイル名 -> Promise<boolean>
   const hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
 
@@ -33,7 +46,7 @@
   const sounds = z => (Array.isArray(z.s) ? z.s : [z.s]);
   function zoneShape(z) {
     if (z.c) return `<circle cx="${z.c[0]}" cy="${z.c[1]}" r="${z.c[2]}"`;
-    if (z.e) return `<ellipse cx="${z.e[0]}" cy="${z.e[1]}" rx="${z.e[2]}" ry="${z.e[3]}"`;
+    if (z.e) return `<ellipse cx="${z.e[0]}" cy="${z.e[1]}" rx="${z.e[2]}" ry="${z.e[3]}"${z.e[4] ? ` transform="rotate(${z.e[4]} ${z.e[0]} ${z.e[1]})"` : ''}`;
     if (z.r) return `<rect x="${z.r[0]}" y="${z.r[1]}" width="${z.r[2]}" height="${z.r[3]}" rx="${z.r[4] || 0}"`;
     if (z.d) return `<path d="${z.d}"`;
     if (z.pt) return `<polygon points="${z.pt}"`;
@@ -43,16 +56,37 @@
     if (z.c) return z.ring ? [z.c[0], z.c[1] - (z.c[2] + z.ring) / 2] : [z.c[0], z.c[1]];
     if (z.e) return [z.e[0], z.e[1]];
     if (z.r) return [z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2];
+    if (z.pt) return centerOf(z);
     return [0, 0];
   }
 
   function build() {
     const r = wrap.getBoundingClientRect();
     mode = r.width / Math.max(1, r.height) >= 1.02 ? 'L' : 'P';
+    [...act.keys()].forEach(up);
+    [...tabsEl.children].forEach(b => b.setAttribute('aria-current', String(b.dataset.id === page.id)));
+    const sc = typeof SCENES !== 'undefined' && SCENES[page.id];
+    if (sc && mode === 'L') {
+      const stt = loadScene(sc.img);
+      if (stt === 'ok') return buildScene(sc, r);
+      if (stt !== 'ng') {
+        const thisPage = page;
+        svg.setAttribute('viewBox', '0 0 1600 900');
+        svg.innerHTML = '<text x="800" y="450" fill="#8a7f72" font-size="34" text-anchor="middle">読み込み中…</text>';
+        items = []; built = []; scene = null;
+        stt.then(() => { if (page === thisPage) build(); });
+        return;
+      }
+    }
+    if (sc && mode === 'P') tip('横向きにすると、写真の楽器で叩けます');
+    buildArt(r);
+  }
+
+  function buildArt(r) {
+    scene = null; items = page.pieces;
     const [W, H] = mode === 'L' ? [1600, 900] : [900, 1400];
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const pxPerUnit = Math.min(r.width / W, r.height / H) || 0.5;
-    [...tabsEl.children].forEach(b => b.setAttribute('aria-current', String(b.dataset.id === page.id)));
     const cur = tabsEl.querySelector('[aria-current=true]');
     if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
@@ -127,6 +161,163 @@
     });
   }
 
+  // ── 写真モード：写真の上に叩ける場所と「動く部分」を重ねる ──
+  function shapeOf(c, extra) {
+    return `${zoneShape(c)}${extra || ''}/>`;
+  }
+  function buildScene(sc, r) {
+    scene = sc;
+    const W = 1600, H = 900;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const ppu = Math.min(r.width / W, r.height / H) || 0.5;
+    const fs = Math.max(14, Math.min(30, 12.5 / ppu));
+    const href = `images/${sc.img}`;
+    items = sc.items.map(it => {
+      const z0 = it.z[0], c = z0.e || z0.c || (z0.r ? [z0.r[0] + z0.r[2] / 2] : [W / 2]);
+      return { zones: it.z, it, pan: ((c[0] / W) - 0.5) * 1.1 };
+    });
+
+    let defs = `<defs><radialGradient id="gDip"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".55" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
+      + `<radialGradient id="gGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
+      + `<filter id="pb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>`;
+    let movers = '', zones = '', labels = '', heads = '';
+    keymap = new Map();
+    const pool = '1234567890qwertyuiopasdfghjklzxcvnm'.split('').filter(k => !sc.items.some(it => it.z.some(z => z.k === k)));
+    sc.items.forEach((it, i) => {
+      (it.mv || []).forEach((m, k) => {
+        const id = `c${i}_${k}`;
+        defs += `<clipPath id="${id}">${shapeOf(m.cl)}</clipPath>`;
+        const pv = m.pv || centerOf(m.cl);
+        if (m.bg) movers += `<g class="patch" data-i="${i}" data-k="${k}">${shapeOf(m.cl, ` fill="${m.bg}" filter="url(#pb)"`)}</g>`;
+        movers += `<g class="mv" data-i="${i}" data-k="${k}" style="transform-origin:${pv[0]}px ${pv[1]}px"><image href="${href}" width="${W}" height="${H}" clip-path="url(#${id})"/></g>`;
+      });
+      if (it.hd) {
+        const [x, y, rx, ry, rot] = it.hd;
+        defs += `<clipPath id="h${i}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}/></clipPath>`;
+        heads += `<g class="hfx" data-i="${i}" clip-path="url(#h${i})"></g>`;
+      }
+      let zs = '';
+      it.z.forEach((z, j) => {
+        const key = z.k || pool.shift();
+        if (key) keymap.set(key, [i, j]);
+        zs += `${zoneShape(z)} class="z" data-i="${i}" data-j="${j}"/>`;
+        if (z.t) {
+          const [lx, ly] = zoneCenter(z);
+          labels += `<g transform="translate(${ART.f(lx)} ${ART.f(ly)})"><text font-size="${ART.f(fs)}" stroke-width="${ART.f(fs / 4)}">${z.t}</text>`;
+          let dy = fs * 1.05;
+          if (z.h) { labels += `<text class="h" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">${z.h}</text>`; dy += fs * 0.85; }
+          if (hover && key) labels += `<text class="kb" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">[${key.toUpperCase()}]</text>`;
+          labels += '</g>';
+        }
+      });
+      zones += `<g class="zg" data-i="${i}">${zs}</g>`;
+    });
+    defs += '</defs>';
+    svg.innerHTML = `${defs}<image href="${href}" width="${W}" height="${H}"/><g class="movers">${movers}</g>${heads}<g class="zones">${zones}</g><g class="fx"></g><g class="labels">${labels}</g>`;
+    svg.classList.toggle('nolab', !st.labels);
+
+    const fx = svg.querySelector('.fx');
+    built = sc.items.map((it, i) => ({
+      g: svg.querySelector(`.zg[data-i="${i}"]`),
+      zEls: [...svg.querySelectorAll(`.z[data-i="${i}"]`)],
+      hfx: svg.querySelector(`.hfx[data-i="${i}"]`),
+      fx,
+      mv: (it.mv || []).map((m, k) => ({ m, el: svg.querySelector(`.mv[data-i="${i}"][data-k="${k}"]`), bg: svg.querySelector(`.patch[data-i="${i}"][data-k="${k}"]`) })),
+      it,
+    }));
+  }
+  function centerOf(c) {
+    if (c.e) return [c.e[0], c.e[1]];
+    if (c.c) return [c.c[0], c.c[1]];
+    if (c.r) return [c.r[0] + c.r[2] / 2, c.r[1] + c.r[3] / 2];
+    if (c.pt) { const p = c.pt.split(/[\s,]+/).map(Number); let x = 0, y = 0; for (let n = 0; n < p.length; n += 2) { x += p[n]; y += p[n + 1]; } return [x / (p.length / 2), y / (p.length / 2)]; }
+    return [800, 450];
+  }
+
+  // 動き方（a = 強さ 0〜1、s = 叩いた側 ±1）
+  const T = (x, y) => `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`;
+  const MOTION = {
+    drum: a => [[{ transform: 'none' }, { transform: `${T(0, 2.4 * a)} scale(${1 + 0.006 * a})`, offset: 0.22 }, { transform: T(0, -0.9 * a), offset: 0.6 }, { transform: 'none' }], 180, 'ease-out'],
+    cym: (a, s, m) => {
+      const r = 2.8 * a * s, k = 0.12 * a;
+      const f = (rr, sx, sy) => ({ transform: `rotate(${rr.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})` });
+      return [[f(0, 1.02, 1.01), Object.assign(f(r, 1.03, 1 + k), { offset: 0.1 }), Object.assign(f(-0.6 * r, 1.02, 1 + 0.2 * k), { offset: 0.3 }),
+        Object.assign(f(0.35 * r, 1.015, 1 + 0.55 * k), { offset: 0.5 }), Object.assign(f(-0.15 * r, 1.008, 1 + 0.15 * k), { offset: 0.74 }), f(0, 1, 1)],
+        (m.dur || 1000) * (0.55 + 0.45 * a), 'cubic-bezier(.2,.6,.3,1)'];
+    },
+    swing: (a, s) => {
+      const r = 4 * a * s;
+      return [[0, r, -0.7 * r, 0.45 * r, -0.25 * r, 0.1 * r, 0].map((v, n, arr) => ({ transform: `rotate(${v.toFixed(2)}deg)`, offset: n / (arr.length - 1) })), 1800, 'ease-out'];
+    },
+    shake: a => [[{ transform: 'none' }, { transform: T(-7 * a, 2 * a), offset: 0.2 }, { transform: T(6 * a, -2 * a), offset: 0.45 }, { transform: T(-3 * a, 1 * a), offset: 0.7 }, { transform: 'none' }], 230, 'linear'],
+    bump: a => [[{ transform: 'none' }, { transform: `${T(0, -5 * a)} scale(${1 + 0.03 * a})`, offset: 0.3 }, { transform: T(0, 1.2 * a), offset: 0.65 }, { transform: 'none' }], 220, 'ease-out'],
+    press: a => [[{ transform: 'none' }, { transform: `scale(1,${1 - 0.13 * a})`, offset: 0.3 }, { transform: 'none' }], 240, 'ease-out'],
+    beat: a => [[{ transform: 'none' }, { transform: `${T(0, -16 * a)} scale(1,${1 - 0.1 * a})`, offset: 0.35 }, { transform: 'none' }], 220, 'ease-out'],
+    drop: a => [[{ transform: 'none' }, { transform: T(0, 6 * a), offset: 0.3 }, { transform: T(0, 6 * a), offset: 0.6 }, { transform: 'none' }], 300, 'ease-out'],
+    chime: (a, s) => {
+      const r = 7 * a * s;
+      return [[0, r, -0.8 * r, 0.6 * r, -0.45 * r, 0.3 * r, -0.15 * r, 0].map((v, n, arr) => ({ transform: `skewX(${v.toFixed(2)}deg)`, offset: n / (arr.length - 1) })), 2400, 'ease-out'];
+    },
+  };
+  function visualScene(i, j, pt, vel) {
+    const b = built[i];
+    if (!b) return;
+    const z = b.it.z[j], el = b.zEls[j];
+    if (el && el.animate) el.animate([{ fillOpacity: 0.16 }, { fillOpacity: 0 }], { duration: 220, easing: 'ease-out' });
+    if (reduce) return;
+    const p = pt || zoneCenter(z);
+    const a = Math.max(0.15, Math.min(1, vel)) * (z.m === 'tick' ? 0.35 : 1);
+    b.mv.forEach(({ m, el: mvEl, bg }) => {
+      if (!mvEl || !mvEl.animate) return;
+      const pv = m.pv || centerOf(m.cl);
+      const s = p[0] >= pv[0] ? 1 : -1;
+      const [kf, dur, easing] = MOTION[m.m](a, s, m);
+      if (mvEl._a) mvEl._a.cancel();
+      mvEl.style.visibility = 'visible';
+      const an = mvEl.animate(kf, { duration: dur, easing });
+      mvEl._a = an;
+      an.onfinish = () => { if (mvEl._a === an) { mvEl.style.visibility = 'hidden'; mvEl._a = null; } };
+      if (bg) {
+        if (bg._a) bg._a.cancel();
+        bg._a = bg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: dur });
+      }
+    });
+    // 打面：叩いた所が一瞬へこみ、波紋が広がる
+    if (b.it.hd && b.hfx && b.hfx.childElementCount < 8) {
+      const [, , rx, ry, rot] = b.it.hd;
+      const rr = rot ? ` transform="rotate(${rot} ${p[0]} ${p[1]})"` : '';
+      const g = document.createElementNS(NS, 'g');
+      g.innerHTML = `<g${rr}><ellipse class="dip" cx="${p[0]}" cy="${p[1]}" rx="${rx * 0.5}" ry="${ry * 0.5}" fill="url(#gDip)"/>`
+        + `<ellipse class="rip" cx="${p[0]}" cy="${p[1]}" rx="${rx * 0.22}" ry="${ry * 0.22}" stroke-width="3"/>`
+        + `<ellipse class="rip" cx="${p[0]}" cy="${p[1]}" rx="${rx * 0.22}" ry="${ry * 0.22}" stroke-width="2"/></g>`;
+      b.hfx.appendChild(g);
+      const [dip, r1, r2] = g.querySelectorAll('ellipse');
+      dip.animate([{ transform: 'scale(.55)', opacity: 0.35 + 0.45 * a }, { transform: 'scale(1.2)', opacity: 0 }], { duration: 260, easing: 'ease-out' });
+      r1.animate([{ transform: 'scale(.3)', opacity: 0.2 + 0.45 * a }, { transform: 'scale(3.2)', opacity: 0 }], { duration: 520, easing: 'ease-out' });
+      const an = r2.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(.2)', opacity: 0.15 + 0.3 * a, offset: 0.2 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 640, easing: 'ease-out' });
+      an.onfinish = () => g.remove();
+    } else if (!b.it.hd && b.fx.childElementCount < 8) {
+      // 金属・木の楽器：当たった所が一瞬光る
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', 30);
+      c.setAttribute('fill', 'url(#gGlow)'); c.setAttribute('class', 'glow');
+      b.fx.appendChild(c);
+      const an = c.animate([{ transform: 'scale(.4)', opacity: 0.25 + 0.5 * a }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 300, easing: 'ease-out' });
+      an.onfinish = () => c.remove();
+    }
+  }
+
+  // ── 一言ヒント ──
+  const tipped = new Set();
+  function tip(msg) {
+    if (tipped.has(msg)) return;
+    tipped.add(msg);
+    hint.textContent = msg;
+    hint.classList.remove('off');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hint.classList.add('off'), 4000);
+  }
+
   // ── 叩いた時の見た目 ──
   const ANIM = {
     pulse: [[{ transform: 'scale(1)' }, { transform: 'scale(.982)' }, { transform: 'scale(1)' }], 130],
@@ -154,7 +345,12 @@
   }
 
   // ── 音を鳴らす ──
-  function panOf(i) { const [x] = page.pieces[i][mode]; const W = mode === 'L' ? 1600 : 900; return ((x / W) - 0.5) * 1.1; }
+  function panOf(i) {
+    const it = items[i];
+    if (!it) return 0;
+    if (it.pan !== undefined) return it.pan;
+    const [x] = it[mode]; const W = mode === 'L' ? 1600 : 900; return ((x / W) - 0.5) * 1.1;
+  }
   function pick(z) {
     const s = sounds(z);
     if (s.length === 1) return s[0];
@@ -162,11 +358,12 @@
     return s[z._alt];
   }
   function strike(i, j, vel, pt, when) {
-    const pc = page.pieces[i], z = pc.zones[j];
+    const pc = items[i], z = pc.zones[j];
     let rate = 1 + (Math.random() - 0.5) * 0.008;
     if (pt && z.c) rate += 0.012 * Math.min(1, Math.hypot(pt[0] - z.c[0], pt[1] - z.c[1]) / z.c[2]);
+    if (pt && z.e && !z.bend) rate += 0.012 * Math.min(1, Math.hypot((pt[0] - z.e[0]) / z.e[2], (pt[1] - z.e[1]) / z.e[3]));
     const vc = Engine.play(pick(z), vel, { rate, pan: panOf(i), when });
-    if (!when) visual(i, j, pt, vel);
+    if (!when) (scene ? visualScene : visual)(i, j, pt, vel);
     return vc;
   }
   const human = () => 1 + (Math.random() * 2 - 1) * 0.06;
@@ -191,13 +388,13 @@
   }
   function down(id, i, j, vel, pt, y0) {
     hideHint();
-    const z = page.pieces[i].zones[j];
-    const a = { i, j, vel, y0, lx: null, ly: null, acc: 0, vc: strike(i, j, vel, pt) };
+    const z = items[i].zones[j];
+    const a = { i, j, vel, y0, pt, lx: null, ly: null, acc: 0, vc: strike(i, j, vel, pt) };
     if (z.roll && st.roll) a.timer = setTimeout(() => startRoll(a), 240);
     act.set(id, a);
   }
   function startRoll(a) {
-    const z = page.pieces[a.i].zones[a.j];
+    const z = items[a.i].zones[a.j];
     a.next = Engine.now() + 1 / st.rate;
     let alt = 0, lastVis = 0;
     a.iv = setInterval(() => {
@@ -208,14 +405,14 @@
         Engine.play(pick(z), v, { when: a.next, pan: panOf(a.i), rate: 1 + (Math.random() - 0.5) * 0.01 });
         a.next += (1 / st.rate) * (1 + (Math.random() - 0.5) * 0.05);
       }
-      if (performance.now() - lastVis > 110) { lastVis = performance.now(); visual(a.i, a.j, null, a.vel); }
+      if (performance.now() - lastVis > 110) { lastVis = performance.now(); (scene ? visualScene : visual)(a.i, a.j, a.pt, a.vel * 0.8); }
     }, 25);
   }
   function up(id) {
     const a = act.get(id);
     if (!a) return;
     clearTimeout(a.timer); clearInterval(a.iv);
-    const z = page.pieces[a.i] && page.pieces[a.i].zones[a.j];
+    const z = items[a.i] && items[a.i].zones[a.j];
     if (z && z.bend) Engine.bend(a.vc, 1, 0.08);
     act.delete(id);
   }
@@ -235,7 +432,7 @@
   svg.addEventListener('pointermove', e => {
     const a = act.get(e.pointerId);
     if (!a) return;
-    const z = page.pieces[a.i].zones[a.j];
+    const z = items[a.i].zones[a.j];
     if (z.bend && a.vc) {
       const dy = a.y0 - e.clientY;
       Engine.bend(a.vc, 1 + Math.max(-0.06, Math.min(0.6, dy / 200)));
@@ -243,11 +440,11 @@
     if (z.scrape) {
       a.acc += Math.hypot(e.clientX - a.lx, e.clientY - a.ly);
       while (a.acc > 9) { a.acc -= 9; Engine.play(pick(z), a.vel * (0.6 + Math.random() * 0.4), { pan: panOf(a.i), rate: 0.9 + Math.random() * 0.2 }); }
-      if (Math.random() < 0.2) visual(a.i, a.j, localPoint(e, a.i), a.vel);
+      if (Math.random() < 0.2) (scene ? visualScene : visual)(a.i, a.j, localPoint(e, a.i), a.vel);
     }
     if (z.gliss) {
       const hz = zoneAt(document.elementFromPoint(e.clientX, e.clientY));
-      if (hz && (hz[0] !== a.i || hz[1] !== a.j) && page.pieces[hz[0]].zones[hz[1]].gliss) {
+      if (hz && (hz[0] !== a.i || hz[1] !== a.j) && items[hz[0]].zones[hz[1]].gliss) {
         a.i = hz[0]; a.j = hz[1];
         a.vc = strike(a.i, a.j, a.vel * (0.8 + Math.random() * 0.2), localPoint(e, a.i));
       }
@@ -272,7 +469,7 @@
     e.preventDefault();
     Engine.unlock();
     const [i, j] = hit;
-    down('k' + k, i, j, Math.min(1, st.vel * human()), zoneCenter(page.pieces[i].zones[j]), 0);
+    down('k' + k, i, j, Math.min(1, st.vel * human()), zoneCenter(items[i].zones[j]), 0);
   });
   addEventListener('keyup', e => up('k' + e.key.toLowerCase()));
   addEventListener('blur', () => [...act.keys()].forEach(up));
@@ -322,6 +519,10 @@
   }
 
   page = pageFromHash();
+  if (typeof SCENES !== 'undefined') {
+    const cur = SCENES[page.id];
+    (cur ? loadScene(cur.img) : Promise.resolve()).then(() => Object.values(SCENES).forEach(sc => loadScene(sc.img)));
+  }
   Engine.init();
   ro.observe(wrap);
   preloadAll();

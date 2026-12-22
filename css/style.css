@@ -18,7 +18,10 @@ body{display:flex;flex-direction:column;height:100dvh;
 #hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:6px 14px;border-radius:20px;
   font-size:13px;pointer-events:none;transition:opacity .6s}
 #hint.off{opacity:0}
-.art,.labels,.fx,.shadow{pointer-events:none}
+.art,.labels,.fx,.shadow,.movers,.hfx{pointer-events:none}
+.mv{visibility:hidden;transform-box:view-box}
+.patch{opacity:0}
+.dip,.glow{transform-box:fill-box;transform-origin:center;pointer-events:none}
 .z{fill:#fff;fill-opacity:0;pointer-events:all;cursor:pointer}
 .art{transform-box:fill-box;transform-origin:center}
 .swing .art{transform-origin:50% 0}

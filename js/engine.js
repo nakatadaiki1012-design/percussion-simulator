@@ -119,9 +119,33 @@ const Engine = (() => {
     return { b, off: Math.max(0, on - Math.floor(b.sampleRate * 0.001)) / b.sampleRate };
   }
 
+  // まとめたファイル：1回読み込んで、テイクごとに「どこから・どれだけ」鳴らすかを決める
+  async function decodePack(pk) {
+    const r = await fetch(pk.f);
+    if (!r.ok) throw new Error(pk.f + ' ' + r.status);
+    const ab = await r.arrayBuffer();
+    const b = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+    const d = b.getChannelData(0), sr = b.sampleRate;
+    return pk.t.map(row => row.map(([st, len]) => {
+      const a = Math.max(0, Math.floor((st - 0.02) * sr)), e = Math.min(d.length, Math.ceil((st + len + 0.06) * sr));
+      let pkv = 0; for (let i = a; i < e; i++) { const v = Math.abs(d[i]); if (v > pkv) pkv = v; }
+      let on = a; while (on < e && Math.abs(d[on]) < pkv * 0.02) on++;
+      const off = Math.max(a, on - Math.floor(sr * 0.001));
+      return { b, off: off / sr, dur: (e - off) / sr };
+    }));
+  }
+
   function ensure(id) {
     init();
     const sid = srcOf(id);
+    if (typeof SAMPLE_PACK !== 'undefined' && SAMPLE_PACK[sid]) {
+      if (smp.has(sid)) return Promise.resolve();
+      if (pending.has(sid)) return pending.get(sid);
+      const p = decodePack(SAMPLE_PACK[sid]).then(layers => { smp.set(sid, layers); })
+        .catch(e => { console.warn('pack load failed', sid, e); SAMPLE_PACK[sid] = null; pending.delete(sid); return ensure(id); });
+      pending.set(sid, p);
+      return p;
+    }
     if (typeof SAMPLES !== 'undefined' && SAMPLES[sid]) {
       if (smp.has(sid)) return Promise.resolve();
       if (pending.has(sid)) return pending.get(sid);
@@ -203,7 +227,7 @@ const Engine = (() => {
       src.playbackRate.value = (o.rate || 1) * (ALIAS[id] ? ALIAS[id][1] : 1);
       vc.base = src.playbackRate.value;
       src.connect(head);
-      src.start(when, take.off);
+      if (take.dur) src.start(when, take.off, take.dur); else src.start(when, take.off);
       src.onended = () => { vc.dead = true; try { out.disconnect(); } catch (e) {} };
       vc.src = src;
     } else if (b) {

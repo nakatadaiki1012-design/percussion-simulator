@@ -132,6 +132,22 @@ def shaped(rate=1.0, tau=None):
     return post
 
 
+
+def layered(rate, other, og=0.6, orate=1.0):
+    """録音に、別の録音の当たり音を重ねる（拍子木：クラベスの響き＋木の当たり）"""
+    def post(x, li, nl):
+        x = resample(x, rate)
+        y = resample(load(fetch('vcsl', [other])[0]), orate)
+        def on(a): return int(np.argmax(np.abs(a) > np.abs(a).max() * 0.05))
+        a, b = on(x), on(y)
+        y = y[b:] * (np.abs(x).max() / (np.abs(y).max() or 1)) * og
+        out = x.copy()
+        n = min(len(y), len(out) - a)
+        out[a:a + n] += y[:n]
+        return out
+    return post
+
+
 SPEC = {
     # ドラムセット（Virtuosity Drums、複数マイクを混ぜる）
     'kit.kick':  kit('kick', 'snoff', 'kick', max_s=1.2),
@@ -278,6 +294,9 @@ SPEC = {
     'jp.suzuShake': dict(VC(r'/Sleigh Bells/sleighbell(?P<r>[12])_shake1\.wav$', max_s=1.6), post=shaped(rate=1.15)),
     'jp.chappa': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=4.0), post=shaped(rate=0.55)),
     'jp.chappaM': dict(VC(r'/Finger Cymbals/(?P<r>Fing_Cymb)\.wav$', max_s=0.5), post=shaped(rate=0.55, tau=0.07)),
+    # 拍子木：クラベスを低くして響きを出し、木の当たり音を重ねる
+    'perc.hyoshigi': dict(VC(r'/Claves/Claves1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
+                          post=layered(0.68, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.55)),
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),
 }
 

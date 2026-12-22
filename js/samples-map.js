@@ -1924,5 +1924,16 @@ const SAMPLES = {
   [
    "samples/jp/chappaM_1a.mp3"
   ]
+ ],
+ "perc.hyoshigi": [
+  [
+   "samples/perc/hyoshigi_1a.mp3"
+  ],
+  [
+   "samples/perc/hyoshigi_2a.mp3"
+  ],
+  [
+   "samples/perc/hyoshigi_3a.mp3"
+  ]
  ]
 };

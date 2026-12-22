@@ -4,7 +4,7 @@
 const Engine = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  let ctx = null, master, dry, revIn, revRet, comp;
+  let ctx = null, master, dry, revIn, revRet, comp, limiter;
   const bufs = new Map();      // 合成音：id -> [柔らかい音, 強い音] または [音]
   const smp = new Map();       // 録音：id -> [強さの段階][別テイク] = {b: AudioBuffer, off: 音の頭の位置}
   // 録音の音量補正（シンバルなど耳に刺さりやすい音は控えめに）
@@ -20,7 +20,7 @@ const Engine = (() => {
   const pending = new Map();   // id -> Promise
   const rvBus = new Map();
   let voices = [];
-  const MAX_VOICES = 56;
+  const MAX_VOICES = 40;
   const st = { volume: 0.9, reverb: 0.35 };
   let NOISE = null;
 
@@ -60,10 +60,14 @@ const Engine = (() => {
     master = ctx.createGain(); master.gain.value = st.volume;
     dry = ctx.createGain();
     revIn = ctx.createGain();
-    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, 2.6);
+    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, 2.0);
     revRet = ctx.createGain(); revRet.gain.value = st.reverb;
     dry.connect(master); revIn.connect(conv); conv.connect(revRet); revRet.connect(master);
-    master.connect(comp); comp.connect(ctx.destination);
+    // 最後に「天井」を作り、たくさん重なっても音が割れない（バリバリいわない）ようにする
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.001; limiter.release.value = 0.1;
+    master.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
   }
 
   let unlocked = false;
@@ -169,9 +173,13 @@ const Engine = (() => {
     return p;
   }
 
+  // 4つずつ並べて読み込む（1つずつより速い）
   async function preload(ids) {
-    for (const id of ids) await ensure(id);
+    const q = [...new Set(ids)];
+    const worker = async () => { while (q.length) await ensure(q.shift()); };
+    await Promise.all([0, 1, 2, 3].map(worker));
   }
+  const hasRec = sid => (typeof SAMPLE_PACK !== 'undefined' && SAMPLE_PACK[sid]) || (typeof SAMPLES !== 'undefined' && SAMPLES[sid]);
 
   const velAmp = v => 0.08 + 0.92 * Math.pow(Math.max(0, Math.min(1, v)), 1.7);
 
@@ -192,6 +200,11 @@ const Engine = (() => {
   function play(id, vel = 0.8, o = {}) {
     init();
     const sid = srcOf(id), S = smp.get(sid);
+    if (!S && hasRec(sid)) {
+      const t0 = ctx.currentTime;
+      ensure(id).then(() => { if (smp.get(sid) && ctx.currentTime - t0 < 0.3) play(id, vel, Object.assign({}, o, { when: 0 })); });
+      return null;
+    }
     const def = SND.D[id] || (S ? { rv: 0.15, trim: 1, ...(META[sid] || {}), ...(META[id] || {}) } : null);
     if (!def) return null;
     const when = Math.max(o.when || 0, ctx.currentTime);
@@ -266,7 +279,7 @@ const Engine = (() => {
 
   const now = () => (ctx ? ctx.currentTime : 0);
   const latency = () => ctx ? Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000) : 0;
-  const ready = () => bufs.size + smp.size;
+  const ready = id => id === undefined ? bufs.size + smp.size : (smp.has(srcOf(id)) || bufs.has(id));
   const recorded = () => smp.size;
   // 鍵盤など：録音がない音の高さを、近い録音の高さを変えて作る
   function alias(id, src, rate, meta) { ALIAS[id] = [src, rate]; if (meta) META[id] = meta; }

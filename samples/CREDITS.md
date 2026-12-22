@@ -44,3 +44,5 @@
 - 木魚：Virtuosity Drums のウッドブロックを低くしたもの
 - 神楽鈴：VCSL Sleigh Bells ／ チャッパ：VCSL Finger Cymbals を低くしたもの
 - おりん：録音がないので合成音
+
+- 拍子木：VCSL のクラベス（低く加工）＋木の当たり音（Woodblock）を重ねたもの（CC0）

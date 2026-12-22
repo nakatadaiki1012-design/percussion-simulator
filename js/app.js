@@ -135,6 +135,34 @@
       if (pc.img) useImage(pc, art, bb, i);
       return { g, art, fx: g.querySelector('.fx'), zEls: [...g.querySelectorAll('.z')], pc };
     });
+    fitView('.piece .art', W, H);
+  }
+
+  // ── 無駄な余白を切る：楽器のある範囲が画面いっぱいになるように拡大する ──
+  function fitView(sel, W, H, labelSel) {
+    const els = svg.querySelectorAll(sel), m = svg.getScreenCTM();
+    if (!els.length || !m) return;
+    const inv = m.inverse();
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    els.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      [[r.left, r.top], [r.right, r.bottom]].forEach(([cx, cy]) => {
+        const p = new DOMPoint(cx, cy).matrixTransform(inv);
+        x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+      });
+    });
+    if (!(x1 > x0 && y1 > y0)) return;
+    const rc = wrap.getBoundingClientRect(), ar = rc.width / Math.max(1, rc.height), pad = 0.04;
+    let w = (x1 - x0) * (1 + 2 * pad), h = (y1 - y0) * (1 + 2 * pad);
+    if (w / h < ar) w = h * ar; else h = w / ar;
+    // 楽器は必ず全部見えるようにし、そのうえで空いている所だけを切る
+    const fitIn = (c, len, max) => len >= max ? (max - len) / 2 : Math.max(0, Math.min(max - len, c - len / 2));
+    const x = fitIn((x0 + x1) / 2, w, W), y = fitIn((y0 + y1) / 2, h, H);
+    svg.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+    // 拡大した分、文字は元の大きさに戻す
+    const k = Math.max(w / W, h / H);
+    if (labelSel && k < 0.999) svg.querySelectorAll(labelSel).forEach(g => g.setAttribute('transform', `${g.getAttribute('transform')} scale(${k.toFixed(3)})`));
   }
 
   // ── Gemini などで作った画像があれば絵を差し替える ──
@@ -225,6 +253,7 @@
       mv: (it.mv || []).map((m, k) => ({ m, el: svg.querySelector(`.mv[data-i="${i}"][data-k="${k}"]`), bg: svg.querySelector(`.patch[data-i="${i}"][data-k="${k}"]`) })),
       it,
     }));
+    fitView('.zones .z', W, H, '.labels > g');
   }
   function centerOf(c) {
     if (c.e) return [c.e[0], c.e[1]];

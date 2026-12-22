@@ -66,7 +66,7 @@
     [...act.keys()].forEach(up);
     [...tabsEl.children].forEach(b => b.setAttribute('aria-current', String(b.dataset.id === page.id)));
     const sc = typeof SCENES !== 'undefined' && SCENES[page.id];
-    if (sc && mode === 'L') {
+    if (sc) { // 縦画面でも写真のまま（上下の余白で調整）
       const stt = loadScene(sc.img);
       if (stt === 'ok') return buildScene(sc, r);
       if (stt !== 'ng') {
@@ -78,7 +78,6 @@
         return;
       }
     }
-    if (sc && mode === 'P') tip('横向きにすると、写真の楽器で叩けます');
     buildArt(r);
   }
 
@@ -161,8 +160,8 @@
     const x = fitIn((x0 + x1) / 2, w, W), y = fitIn((y0 + y1) / 2, h, H);
     svg.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
     // 拡大した分、文字は元の大きさに戻す
-    const k = Math.max(w / W, h / H);
-    if (labelSel && k < 0.999) svg.querySelectorAll(labelSel).forEach(g => g.setAttribute('transform', `${g.getAttribute('transform')} scale(${k.toFixed(3)})`));
+    const k = Math.min(w / W, h / H) * (mode === 'P' ? 1.4 : 1); // 縦画面は写真が小さくなるので文字を少し大きく
+    if (labelSel && Math.abs(k - 1) > 0.001) svg.querySelectorAll(labelSel).forEach(g => g.setAttribute('transform', `${g.getAttribute('transform')} scale(${k.toFixed(3)})`));
   }
 
   // ── Gemini などで作った画像があれば絵を差し替える ──

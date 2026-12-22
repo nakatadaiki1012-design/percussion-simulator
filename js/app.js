@@ -380,6 +380,8 @@
     if (pt && z.c) rate += 0.012 * Math.min(1, Math.hypot(pt[0] - z.c[0], pt[1] - z.c[1]) / z.c[2]);
     if (pt && z.e && !z.bend) rate += 0.012 * Math.min(1, Math.hypot((pt[0] - z.e[0]) / z.e[2], (pt[1] - z.e[1]) / z.e[3]));
     const vc = Engine.play(pick(z), vel, { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
+    // also = 同時に鳴らすもう1つの音（パンデイロの皮と鈴など）
+    if (z.also) Engine.play(z.also, vel * (z.alsoV || 0.5), { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when });
     if (!when) (scene ? visualScene : visual)(i, j, pt, vel);
     return vc;
   }
@@ -533,7 +535,7 @@
   // ── 音の書き出し：今のページを先に、残りは後で ──
   function preloadAll() {
     const sc = typeof SCENES !== 'undefined' && SCENES[page.id];
-    const first = [...new Set([...page.pieces.flatMap(p => p.zones.flatMap(sounds)), ...(sc ? sc.items.flatMap(it => it.z.flatMap(sounds)) : [])])];
+    const first = [...new Set([...page.pieces.flatMap(p => p.zones.flatMap(z => [...sounds(z), ...(z.also ? [z.also] : [])])), ...(sc ? sc.items.flatMap(it => it.z.flatMap(sounds)) : [])])];
     // 追加のページ（lazy）は、開いた時に読み込む
     Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.filter(p => !p.lazy).flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])]));
   }

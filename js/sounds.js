@@ -401,5 +401,28 @@ const SND = (() => {
     }, { rv: 0.45, trim: 0.3 });
   });
 
+  // ───────── サンバ：クイーカ（中の棒をこすって鳴らす。音程が上下する「ウォッ」） ─────────
+  const cuica = (f0, f1, len, bright) => (c, o, t, v) => {
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.9, t + 0.025);
+    g.gain.setValueAtTime(0.85, t + len * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    g.connect(o);
+    const glide = fr => { fr.setValueAtTime(f0, t); fr.exponentialRampToValueAtTime(f1, t + len * 0.45); fr.exponentialRampToValueAtTime(f1 * 0.94, t + len); };
+    const s1 = c.createOscillator(); s1.type = 'sine'; glide(s1.frequency);
+    const s2 = c.createOscillator(); s2.type = 'sawtooth'; glide(s2.frequency);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(f0 * 2, t); bp.frequency.exponentialRampToValueAtTime(f1 * 2.2, t + len * 0.45);
+    const k = c.createGain(); k.gain.value = bright * (0.6 + 0.4 * v);
+    // こすれのゆらぎ（少しだけ音程が揺れる）
+    const lfo = c.createOscillator(); lfo.frequency.value = 23; const lg = c.createGain(); lg.gain.value = f0 * 0.012;
+    lfo.connect(lg); lg.connect(s1.frequency); lg.connect(s2.frequency);
+    s1.connect(g); s2.connect(bp); bp.connect(k); k.connect(g);
+    [s1, s2, lfo].forEach(x => { x.start(t); x.stop(t + len + 0.05); });
+    noise(c, o, t, { f: f0 * 3, q: 2, p: 0.12, d: 0.03 });
+  };
+  def('sb.cuicaHi', 0.5, cuica(520, 980, 0.26, 0.55), { rv: 0.2, trim: 0.55 });
+  def('sb.cuicaLo', 0.6, cuica(330, 235, 0.3, 0.4), { rv: 0.2, trim: 0.6 });
+
   return { D, setNoise };
 })();

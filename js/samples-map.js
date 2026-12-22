@@ -1609,5 +1609,214 @@ const SAMPLES = {
   [
    "samples/p2/anvil_3a.mp3"
   ]
+ ],
+ "sb.surdo1": [
+  [
+   "samples/sb/surdo1_1a.mp3",
+   "samples/sb/surdo1_1b.mp3"
+  ],
+  [
+   "samples/sb/surdo1_2a.mp3",
+   "samples/sb/surdo1_2b.mp3"
+  ],
+  [
+   "samples/sb/surdo1_3a.mp3",
+   "samples/sb/surdo1_3b.mp3"
+  ]
+ ],
+ "sb.surdo1M": [
+  [
+   "samples/sb/surdo1M_1a.mp3",
+   "samples/sb/surdo1M_1b.mp3"
+  ],
+  [
+   "samples/sb/surdo1M_2a.mp3",
+   "samples/sb/surdo1M_2b.mp3"
+  ],
+  [
+   "samples/sb/surdo1M_3a.mp3",
+   "samples/sb/surdo1M_3b.mp3"
+  ]
+ ],
+ "sb.surdo2": [
+  [
+   "samples/sb/surdo2_1a.mp3",
+   "samples/sb/surdo2_1b.mp3"
+  ],
+  [
+   "samples/sb/surdo2_2a.mp3",
+   "samples/sb/surdo2_2b.mp3"
+  ],
+  [
+   "samples/sb/surdo2_3a.mp3",
+   "samples/sb/surdo2_3b.mp3"
+  ]
+ ],
+ "sb.surdo2M": [
+  [
+   "samples/sb/surdo2M_1a.mp3",
+   "samples/sb/surdo2M_1b.mp3"
+  ],
+  [
+   "samples/sb/surdo2M_2a.mp3",
+   "samples/sb/surdo2M_2b.mp3"
+  ],
+  [
+   "samples/sb/surdo2M_3a.mp3",
+   "samples/sb/surdo2M_3b.mp3"
+  ]
+ ],
+ "sb.caixa": [
+  [
+   "samples/sb/caixa_1a.mp3",
+   "samples/sb/caixa_1b.mp3"
+  ],
+  [
+   "samples/sb/caixa_2a.mp3",
+   "samples/sb/caixa_2b.mp3"
+  ],
+  [
+   "samples/sb/caixa_3a.mp3",
+   "samples/sb/caixa_3b.mp3"
+  ]
+ ],
+ "sb.caixaRim": [
+  [
+   "samples/sb/caixaRim_1a.mp3",
+   "samples/sb/caixaRim_1b.mp3"
+  ]
+ ],
+ "sb.repi": [
+  [
+   "samples/sb/repi_1a.mp3",
+   "samples/sb/repi_1b.mp3"
+  ],
+  [
+   "samples/sb/repi_2a.mp3",
+   "samples/sb/repi_2b.mp3"
+  ],
+  [
+   "samples/sb/repi_3a.mp3",
+   "samples/sb/repi_3b.mp3"
+  ]
+ ],
+ "sb.repiRim": [
+  [
+   "samples/sb/repiRim_1a.mp3",
+   "samples/sb/repiRim_1b.mp3"
+  ]
+ ],
+ "sb.repiSlap": [
+  [
+   "samples/sb/repiSlap_1a.mp3",
+   "samples/sb/repiSlap_1b.mp3"
+  ],
+  [
+   "samples/sb/repiSlap_2a.mp3",
+   "samples/sb/repiSlap_2b.mp3"
+  ],
+  [
+   "samples/sb/repiSlap_3a.mp3",
+   "samples/sb/repiSlap_3b.mp3"
+  ]
+ ],
+ "sb.tamb": [
+  [
+   "samples/sb/tamb_1a.mp3",
+   "samples/sb/tamb_1b.mp3"
+  ],
+  [
+   "samples/sb/tamb_2a.mp3",
+   "samples/sb/tamb_2b.mp3"
+  ],
+  [
+   "samples/sb/tamb_3a.mp3",
+   "samples/sb/tamb_3b.mp3"
+  ]
+ ],
+ "sb.tambM": [
+  [
+   "samples/sb/tambM_1a.mp3",
+   "samples/sb/tambM_1b.mp3"
+  ],
+  [
+   "samples/sb/tambM_2a.mp3",
+   "samples/sb/tambM_2b.mp3"
+  ],
+  [
+   "samples/sb/tambM_3a.mp3",
+   "samples/sb/tambM_3b.mp3"
+  ]
+ ],
+ "sb.pandJ": [
+  [
+   "samples/sb/pandJ_1a.mp3"
+  ],
+  [
+   "samples/sb/pandJ_2a.mp3"
+  ]
+ ],
+ "sb.pandShake": [
+  [
+   "samples/sb/pandShake_1a.mp3",
+   "samples/sb/pandShake_1b.mp3"
+  ]
+ ],
+ "sb.pandG": [
+  [
+   "samples/sb/pandG_1a.mp3",
+   "samples/sb/pandG_1b.mp3"
+  ],
+  [
+   "samples/sb/pandG_2a.mp3",
+   "samples/sb/pandG_2b.mp3"
+  ]
+ ],
+ "sb.pandT": [
+  [
+   "samples/sb/pandT_1a.mp3",
+   "samples/sb/pandT_1b.mp3"
+  ],
+  [
+   "samples/sb/pandT_2a.mp3",
+   "samples/sb/pandT_2b.mp3"
+  ]
+ ],
+ "sb.ganzaA": [
+  [
+   "samples/sb/ganzaA_1a.mp3",
+   "samples/sb/ganzaA_1b.mp3"
+  ]
+ ],
+ "sb.ganzaB": [
+  [
+   "samples/sb/ganzaB_1a.mp3",
+   "samples/sb/ganzaB_1b.mp3"
+  ]
+ ],
+ "sb.reco": [
+  [
+   "samples/sb/reco_1a.mp3",
+   "samples/sb/reco_1b.mp3",
+   "samples/sb/reco_1c.mp3",
+   "samples/sb/reco_1d.mp3",
+   "samples/sb/reco_1e.mp3"
+  ]
+ ],
+ "sb.recoTick": [
+  [
+   "samples/sb/recoTick_1a.mp3",
+   "samples/sb/recoTick_1b.mp3"
+  ]
+ ],
+ "sb.apito": [
+  [
+   "samples/sb/apito_1a.mp3"
+  ]
+ ],
+ "sb.apitoL": [
+  [
+   "samples/sb/apitoL_1a.mp3"
+  ]
  ]
 };

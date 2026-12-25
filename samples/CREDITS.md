@@ -52,3 +52,7 @@
 - ジェンベ（ベース・トーン）、ドゥンドゥン：VSCO-2-CE（https://github.com/sgossner/VSCO-2-CE）の民族太鼓の録音を加工
 - ジェンベのスラップ・ベル、ティンバレスのリム・パイラ、コンガのベース：Don-Key Salsa Perc の同梱サンプル（https://github.com/manueljcamargop/donkey-salsa-perc、元は VCSL / Virtuosity Drums、CC0）
 - りん：VCSL のハンドチャイム＋ネパールの鈴を重ねたもの
+
+## カホン（samples/cajon/）
+Karoryfer Lecolds「Gogodze Phu Vol I」（CC0 1.0）https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i
+前の面5か所・横2種・響き線を外した音。前と後ろのマイクを混ぜて使っています。

@@ -592,6 +592,10 @@ const SAMPLES = {
   [
    "samples/cajon/bass_3a.mp3",
    "samples/cajon/bass_3b.mp3"
+  ],
+  [
+   "samples/cajon/bass_4a.mp3",
+   "samples/cajon/bass_4b.mp3"
   ]
  ],
  "cajon.slap": [
@@ -606,12 +610,22 @@ const SAMPLES = {
   [
    "samples/cajon/slap_3a.mp3",
    "samples/cajon/slap_3b.mp3"
+  ],
+  [
+   "samples/cajon/slap_4a.mp3",
+   "samples/cajon/slap_4b.mp3"
   ]
  ],
  "cajon.ghost": [
   [
    "samples/cajon/ghost_1a.mp3",
-   "samples/cajon/ghost_1b.mp3"
+   "samples/cajon/ghost_1b.mp3",
+   "samples/cajon/ghost_1c.mp3"
+  ],
+  [
+   "samples/cajon/ghost_2a.mp3",
+   "samples/cajon/ghost_2b.mp3",
+   "samples/cajon/ghost_2c.mp3"
   ]
  ],
  "tabla.na": [
@@ -2132,6 +2146,118 @@ const SAMPLES = {
   [
    "samples/fort/stack_3a.mp3",
    "samples/fort/stack_3b.mp3"
+  ]
+ ],
+ "cajon.low": [
+  [
+   "samples/cajon/low_1a.mp3",
+   "samples/cajon/low_1b.mp3"
+  ],
+  [
+   "samples/cajon/low_2a.mp3",
+   "samples/cajon/low_2b.mp3"
+  ],
+  [
+   "samples/cajon/low_3a.mp3",
+   "samples/cajon/low_3b.mp3"
+  ],
+  [
+   "samples/cajon/low_4a.mp3",
+   "samples/cajon/low_4b.mp3"
+  ]
+ ],
+ "cajon.tone": [
+  [
+   "samples/cajon/tone_1a.mp3",
+   "samples/cajon/tone_1b.mp3"
+  ],
+  [
+   "samples/cajon/tone_2a.mp3",
+   "samples/cajon/tone_2b.mp3"
+  ],
+  [
+   "samples/cajon/tone_3a.mp3",
+   "samples/cajon/tone_3b.mp3"
+  ],
+  [
+   "samples/cajon/tone_4a.mp3",
+   "samples/cajon/tone_4b.mp3"
+  ]
+ ],
+ "cajon.top": [
+  [
+   "samples/cajon/top_1a.mp3",
+   "samples/cajon/top_1b.mp3"
+  ],
+  [
+   "samples/cajon/top_2a.mp3",
+   "samples/cajon/top_2b.mp3"
+  ],
+  [
+   "samples/cajon/top_3a.mp3",
+   "samples/cajon/top_3b.mp3"
+  ],
+  [
+   "samples/cajon/top_4a.mp3",
+   "samples/cajon/top_4b.mp3"
+  ]
+ ],
+ "cajon.side": [
+  [
+   "samples/cajon/side_1a.mp3",
+   "samples/cajon/side_1b.mp3",
+   "samples/cajon/side_1c.mp3",
+   "samples/cajon/side_1d.mp3"
+  ]
+ ],
+ "cajon.side2": [
+  [
+   "samples/cajon/side2_1a.mp3",
+   "samples/cajon/side2_1b.mp3"
+  ],
+  [
+   "samples/cajon/side2_2a.mp3",
+   "samples/cajon/side2_2b.mp3"
+  ],
+  [
+   "samples/cajon/side2_3a.mp3",
+   "samples/cajon/side2_3b.mp3"
+  ]
+ ],
+ "cajon.cBass": [
+  [
+   "samples/cajon/cBass_1a.mp3",
+   "samples/cajon/cBass_1b.mp3"
+  ],
+  [
+   "samples/cajon/cBass_2a.mp3",
+   "samples/cajon/cBass_2b.mp3"
+  ],
+  [
+   "samples/cajon/cBass_3a.mp3",
+   "samples/cajon/cBass_3b.mp3"
+  ],
+  [
+   "samples/cajon/cBass_4a.mp3",
+   "samples/cajon/cBass_4b.mp3"
+  ]
+ ],
+ "cajon.cTone": [
+  [
+   "samples/cajon/cTone_1a.mp3",
+   "samples/cajon/cTone_1b.mp3"
+  ],
+  [
+   "samples/cajon/cTone_2a.mp3",
+   "samples/cajon/cTone_2b.mp3"
+  ],
+  [
+   "samples/cajon/cTone_3a.mp3",
+   "samples/cajon/cTone_3b.mp3"
+  ],
+  [
+   "samples/cajon/cTone_4a.mp3",
+   "samples/cajon/cTone_4b.mp3"
   ]
  ]
 };

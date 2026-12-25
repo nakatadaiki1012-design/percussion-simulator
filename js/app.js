@@ -7,7 +7,7 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   // ── 設定（端末に保存） ──
-  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, labels: true, tools: true };
+  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, rollSync: 'free', labels: true, tools: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem('perc-settings') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('perc-settings', JSON.stringify(st)); } catch (e) {} };
   Engine.st.volume = st.volume; Engine.st.reverb = st.reverb;
@@ -112,6 +112,7 @@
           const [lx, ly] = zoneCenter(z);
           labels += `<g transform="translate(${ART.f(lx)} ${ART.f(ly)})${rot ? ` rotate(${-rot})` : ''}"><text font-size="${ART.f(fs)}" stroke-width="${ART.f(fs / 4)}">${z.t}</text>`;
           let dy = fs * 1.05;
+          if (z.sw) { labels += `<text class="tn" data-sw="${z.sw}" y="${ART.f(dy + fs * 0.25)}" font-size="${ART.f(fs * 1.1)}" stroke-width="${ART.f(fs / 3.5)}">${swOn(z.sw) ? 'ON' : 'OFF'}</text>`; dy += fs * 1.5; }
           if (z.h) { labels += `<text class="h" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">${z.h}</text>`; dy += fs * 0.85; }
           if (hover && key) labels += `<text class="kb" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">[${key === ' ' ? 'Space' : key.toUpperCase()}]</text>`;
           labels += '</g>';
@@ -250,6 +251,7 @@
           labels += `<g transform="translate(${ART.f(lx)} ${ART.f(ly)})"><text font-size="${ART.f(fs)}" stroke-width="${ART.f(fs / 4)}">${z.t}</text>`;
           let dy = fs * 1.05;
           if (z.tune && sc.tune) { scene = sc; labels += `<text class="tn" data-tk="${z.tune}" y="${ART.f(dy + fs * 0.25)}" font-size="${ART.f(fs * 1.25)}" stroke-width="${ART.f(fs / 3.5)}">${noteName(tuneNow(z.tune))}</text>`; dy += fs * 1.6; }
+          if (z.sw) { labels += `<text class="tn" data-sw="${z.sw}" y="${ART.f(dy + fs * 0.25)}" font-size="${ART.f(fs * 1.1)}" stroke-width="${ART.f(fs / 3.5)}">${swOn(z.sw) ? 'ON' : 'OFF'}</text>`; dy += fs * 1.5; }
           if (z.h) { labels += `<text class="h" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">${z.h}</text>`; dy += fs * 0.85; }
           if (hover && key) labels += `<text class="kb" y="${ART.f(dy)}" font-size="${ART.f(fs * 0.72)}" stroke-width="${ART.f(fs / 5)}">[${key.toUpperCase()}]</text>`;
           labels += '</g>';
@@ -431,7 +433,7 @@
   function findZone(sid) {
     for (let i = 0; i < items.length; i++) {
       const zs = items[i].zones || [];
-      for (let j = 0; j < zs.length; j++) if (sounds(zs[j]).includes(sid) && !zs[j].pedal && !zs[j].step) return [i, j];
+      for (let j = 0; j < zs.length; j++) if ((sounds(zs[j]).includes(sid) || (zs[j].off && zs[j].off.s === sid)) && !zs[j].pedal && !zs[j].step && !zs[j].sw) return [i, j];
     }
     return null;
   }
@@ -470,7 +472,15 @@
     if (it.pan !== undefined) return it.pan;
     const [x] = it[mode]; const W = mode === 'L' ? 1600 : 900; return ((x / W) - 0.5) * 1.1;
   }
+  // スイッチ（カホンの響き線のオン・オフなど）。off = { sw, s }：スイッチがオフのときに鳴らす音
+  const SW = new Map();
+  const swOn = k => SW.get(k) !== false;
+  function flipSw(k) {
+    SW.set(k, !swOn(k));
+    svg.querySelectorAll(`[data-sw="${k}"]`).forEach(el => { el.textContent = swOn(k) ? 'ON' : 'OFF'; });
+  }
   function pick(z) {
+    if (z.off && !swOn(z.off.sw)) return z.off.s;
     const s = sounds(z);
     if (s.length === 1) return s[0];
     z._alt = ((z._alt || 0) + 1) % s.length;
@@ -515,13 +525,24 @@
     const z = items[i].zones[j];
     if (z.step) { setTune(z.step[0], tuneNow(z.step[0]) + z.step[1]); if (scene) visualScene(i, j, pt, 0.5); return; }
     if (z.pedal) { act.set(id, { i, j, y0, pedal: z.pedal, m0: tuneNow(z.pedal) }); return; }
-    const a = { i, j, vel, y0, pt, lx: null, ly: null, acc: 0, vc: strike(i, j, vel, pt) };
-    if (z.roll && st.roll) a.timer = setTimeout(() => startRoll(a), 240);
+    if (z.sw) { flipSw(z.sw); if (scene) visualScene(i, j, pt, 0.4); return; }
+    const a = { i, j, vel, v0: vel, y0, pt, lx: null, ly: null, acc: 0, vc: strike(i, j, vel, pt) };
+    // ロールボタンが入っていれば、押した瞬間からロール。そうでなければ長押しでロール
+    if (rollOn() && !z.scrape && !z.gliss) startRoll(a);
+    else if (z.roll && st.roll) a.timer = setTimeout(() => startRoll(a), 180);
     act.set(id, a);
+  }
+  // ロールの間隔（秒）：自由なら「ロールの速さ」、テンポに合わせるなら音符の長さ
+  function rollGap() {
+    const div = { 8: 2, 16: 4, 3: 3, 32: 8 }[st.rollSync];
+    if (!div) return 1 / st.rate;
+    const bpm = typeof DRUMMER !== 'undefined' ? DRUMMER.tempo() : 100;
+    return 60 / bpm / div;
   }
   function startRoll(a) {
     const z = items[a.i].zones[a.j];
-    a.next = Engine.now() + 1 / st.rate;
+    a.rolling = true;
+    a.next = Engine.now() + rollGap();
     let alt = 0, lastVis = 0;
     a.iv = setInterval(() => {
       const now = Engine.now();
@@ -531,8 +552,9 @@
         let rr = 1 + (Math.random() - 0.5) * 0.01;
         if (z.tune && tuneInfo(z.tune)) rr *= Math.pow(2, (tuneNow(z.tune) - tuneInfo(z.tune).base) / 12);
         const rv = Engine.play(pick(z), v, { when: a.next, pan: panOf(a.i), rate: rr });
+        if (z.also) Engine.play(z.also, v * (z.alsoV || 0.5), { when: a.next, pan: panOf(a.i), rate: rr });
         if (rv && z.tune) { rv.tuneAt = tuneNow(z.tune); const l = ringing.get(z.tune) || []; l.push(rv); ringing.set(z.tune, l.slice(-8)); }
-        a.next += (1 / st.rate) * (1 + (Math.random() - 0.5) * 0.05);
+        a.next += rollGap() * (st.rollSync && st.rollSync !== 'free' ? 1 : 1 + (Math.random() - 0.5) * 0.05);
       }
       if (performance.now() - lastVis > 110) { lastVis = performance.now(); (scene ? visualScene : visual)(a.i, a.j, a.pt, a.vel * 0.8); }
     }, 25);
@@ -564,6 +586,8 @@
     if (!a) return;
     const z = items[a.i].zones[a.j];
     if (a.pedal) { setTune(a.pedal, a.m0 + Math.round((a.y0 - e.clientY) / 16)); return; }
+    // ロール中は上下になぞると強さが変わる（上＝強く、下＝弱く）
+    if (a.rolling && !z.bend && !z.tune) a.vel = Math.max(0.12, Math.min(1, a.v0 + (a.y0 - e.clientY) / 260));
     if (z.bend && a.vc) {
       const dy = a.y0 - e.clientY;
       Engine.bend(a.vc, 1 + Math.max(-0.06, Math.min(0.6, dy / 200)));
@@ -621,6 +645,33 @@
   $('s-roll').checked = st.roll; $('s-roll').addEventListener('change', e => { st.roll = e.target.checked; save(); });
   $('s-tool').checked = st.tools; $('s-tool').addEventListener('change', e => { st.tools = e.target.checked; save(); });
   $('s-lab').checked = st.labels; $('s-lab').addEventListener('change', e => { st.labels = e.target.checked; svg.classList.toggle('nolab', !st.labels); save(); });
+  // ── ロールボタン：タップで入／切、押している間だけ入にもできる ──
+  let rollLatch = false, rollHeld = 0;
+  function rollOn() { return rollLatch || rollHeld > 0; }
+  function drawRoll() {
+    const b = $('rollBtn'); if (!b) return;
+    b.setAttribute('aria-pressed', String(rollOn()));
+    b.querySelector('small').textContent = { 8: '8分', 16: '16分', 3: '3連', 32: '32分' }[st.rollSync] || '自由';
+  }
+  if ($('rollBtn')) {
+    const rb = $('rollBtn');
+    let t0 = 0;
+    rb.addEventListener('pointerdown', e => { e.preventDefault(); Engine.unlock(); t0 = performance.now(); rollHeld++; drawRoll(); try { rb.setPointerCapture(e.pointerId); } catch (err) {} });
+    const rel = () => {
+      if (!rollHeld) return;
+      rollHeld--;
+      if (performance.now() - t0 < 300) rollLatch = !rollLatch;   // 短く押したら入／切
+      drawRoll();
+    };
+    rb.addEventListener('pointerup', rel); rb.addEventListener('pointercancel', rel);
+    rb.addEventListener('contextmenu', e => e.preventDefault());
+    $('s-rsync').value = st.rollSync || 'free';
+    $('s-rsync').addEventListener('change', e => { st.rollSync = e.target.value; save(); drawRoll(); });
+    addEventListener('keydown', e => { if (e.key === 'Shift' && !e.repeat) { rollHeld++; drawRoll(); } });
+    addEventListener('keyup', e => { if (e.key === 'Shift' && rollHeld) { rollHeld--; drawRoll(); } });
+    drawRoll();
+  }
+
   // ── 自動ドラマーの操作パネル ──
   if (typeof DRUMMER !== 'undefined') {
     DRUMMER.mount();

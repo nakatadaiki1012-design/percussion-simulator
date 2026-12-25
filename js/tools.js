@@ -9,7 +9,7 @@ const TOOLS = (() => {
     [/^djembe\.(dun|bell)/, 'stick'], [/^djembe\.bass/, 'palm'], [/^djembe\./, 'hand'],
     [/^timb\./, 'stick'],
     [/^conga\.\wB$/, 'palm'], [/^(conga|bongo)\./, 'hand'],
-    [/^cajon\.bass/, 'palm'], [/^cajon\./, 'hand'],
+    [/^cajon\.(bass|low|cBass)/, 'palm'], [/^cajon\./, 'hand'],
     [/^orch\.bd/, 'mallet'], [/^orch\.sn/, 'stick'],
     [/^wa\.kane/, 'rod'], [/^wa\./, 'bachi'],
     [/^perc\.tri$/, 'rod'], [/^perc\.tambHit/, 'hand'], [/^perc\.(cowbell|agogo|wb)/, 'stick'],

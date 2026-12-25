@@ -88,10 +88,23 @@ const DRUMMER = (() => {
       ['timb.bellL', 'C-------C-------'],
     ] },
     // ── カホン ──
-    { id: 'cajon', name: 'カホン・ポップ', pages: ['cajon'], bpm: 100, fill: null, lanes: [
+    { id: 'cajon', name: 'カホン・ポップ', pages: ['cajon'], bpm: 100, fill: { kind: 'call', lanes: [['cajon.tone', '--------x-x-xx--'], ['cajon.slap', '------------xxX-']] }, lanes: [
       ['cajon.bass', 'x-----c-x-x-----'],
-      ['cajon.slap', '----X-------X---'],
+      ['cajon.slap', '----X-------X---', { soft: 'cajon.top' }],
       ['cajon.ghost', '-g-g-g-g-g-g-g-g'],
+      ['cajon.tone', '-------C------c-'],
+    ] },
+    { id: 'cajonRumba', name: 'カホン・ルンバ', pages: ['cajon'], bpm: 110, fill: { kind: 'call', lanes: [['cajon.slap', '--------xxxxX-X-']] }, lanes: [
+      ['cajon.bass', 'X-----x-----x---'],
+      ['cajon.slap', '---x------X---x-'],
+      ['cajon.tone', '-g---g-gx-g--g--'],
+      ['cajon.side', '--c-------c-----'],
+      ['cajon.top', '------------C---'],
+    ] },
+    { id: 'cajonFlamenco', name: 'カホン・フラメンコ（12拍）', pages: ['cajon'], bpm: 180, steps: 12, beat: 1, fill: null, lanes: [
+      ['cajon.slap', '--X--X-X-X-X'],
+      ['cajon.bass', 'x-----x-----'],
+      ['cajon.ghost', 'gg-gg-g-g-g-'],
     ] },
     // ── タブラ（ティーンタール：16拍） ──
     { id: 'teental', name: 'ティーンタール（16拍）', pages: ['tabla'], bpm: 160, beat: 1, fill: null, lanes: [

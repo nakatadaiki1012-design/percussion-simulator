@@ -17,7 +17,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.environ.get('SAMPLE_LIBS', '/home/user/sgossner')
 REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl', 'wp': 'world-percussion',
-         'dsp': '../ext/donkey-salsa-perc', 'vsco': '../ext/VSCO-2-CE'}
+         'dsp': '../ext/donkey-salsa-perc', 'vsco': '../ext/VSCO-2-CE', 'kar': '../ext/gogodze'}
 SR = 44100
 _lists = {}
 
@@ -86,6 +86,8 @@ def pitched(prefix, pat, notes, max_s=3, vel_order=None, **kw):
 
 
 DS = lambda pat, max_s=2, **kw: dict(repo='dsp', layers=pick('dsp', pat, **kw), max_s=max_s)
+KAR = lambda pat, max_s=1.2, **kw: dict(repo='kar', layers=pick('kar', pat, **kw), max_s=max_s)
+CAJ_MIX = [([('/cnd/', '/dyn/'), ('_cnd.wav', '_dyn.wav')], 0.8)]
 VS = lambda pat, max_s=2, **kw: dict(repo='vsco', layers=pick('vsco', pat, **kw), max_s=max_s)
 WP = lambda pat, max_s=2, **kw: dict(repo='wp', layers=[[f for f in files('wp') if re.search(pat, f)]], auto=True, max_s=max_s, **kw)
 
@@ -235,9 +237,17 @@ SPEC = {
     'bongo.hO':  VC(r'/Bongos/(?:[^/]+/)?BongoL_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
     'bongo.hS':  VC(r'/Bongos/(?:[^/]+/)?BongoL_HitMuted2_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.7),
     # カホン（VCSL：叩き方3種類。下で音の高さを調べてベース／スラップに振り分け）
-    'cajon.hit1': VC(r'/Cajon/(?:[^/]+/)?Cajon_hit1_(?P<v>pp|p|mp|f|fff)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'p', 'mp', 'f', 'fff'], max_s=1.0),
-    'cajon.hit2': VC(r'/Cajon/(?:[^/]+/)?Cajon_hit2_(?P<v>pp|p|mp|f|fff)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'p', 'mp', 'f', 'fff'], max_s=1.0),
-    'cajon.hit3': VC(r'/Cajon/(?:[^/]+/)?Cajon_hit3_(?P<v>pp|p|mp|f|fff)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'p', 'mp', 'f', 'fff'], max_s=1.0),
+    # カホン（Karoryfer「Gogodze Phu Vol I」CC0）：前の面を5か所＋横2種＋響き線を外した音。前のマイクと後ろのマイクを混ぜる
+    'cajon.bass':  dict(KAR(r'cajon/cnd/cajon_sl2_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
+    'cajon.low':   dict(KAR(r'cajon/cnd/cajon_sl1_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
+    'cajon.tone':  dict(KAR(r'cajon/cnd/cajon_sl3_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
+    'cajon.top':   dict(KAR(r'cajon/cnd/cajon_sl4_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
+    'cajon.slap':  dict(KAR(r'cajon/cnd/cajon_sl5_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
+    'cajon.ghost': dict(KAR(r'cajon/cnd/cajon_sl4_vl(?P<v>[12])_rr(?P<r>\d)_cnd\.wav$', layers=2, rrs=3), mix=CAJ_MIX),
+    'cajon.side':  dict(KAR(r'cajon/cnd/cajon_sl6_rr(?P<r>\d)_cnd\.wav$', rrs=4), mix=CAJ_MIX),
+    'cajon.side2': dict(KAR(r'cajon/cnd/cajon_sl7_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$'), mix=CAJ_MIX),
+    'cajon.cBass': dict(KAR(r'cajon/cnd/cajon_sr1_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
+    'cajon.cTone': dict(KAR(r'cajon/cnd/cajon_sr2_vl(?P<v>\d)_rr(?P<r>\d)_cnd\.wav$', layers=4), mix=CAJ_MIX),
     # 吹奏楽（VCSL）
     'orch.bd':   VC(r'/Bass Drum 2/(?:[^/]+/)?bassdrum_hit_(?P<v>pp|mp|mf|f|ff)(?P<r>\d?)\.wav$', vel_order=['pp', 'mp', 'mf', 'f', 'ff'], layers=4, max_s=4.5),
     'orch.bdEdge': VC(r'/Bass Drum 1/(?:[^/]+/)?BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=3.5),
@@ -396,7 +406,19 @@ def process(spec):
     for li, layer in enumerate([] if out else spec['layers']):
         row = []
         for path in layer:
-            if spec.get('mics'):
+            if spec.get('mix'):  # 同じテイクを別のマイクでも録った音を混ぜる（カホン：前のマイク＋後ろの穴のマイク）
+                parts = [(load(fetch(repo, [path])[0]), 1.0)]
+                for reps, g in spec['mix']:
+                    p = path
+                    for a, b in reps:
+                        p = p.replace(a, b)
+                    if p in files(repo):
+                        parts.append((load(fetch(repo, [p])[0]), g))
+                n = max(len(a) for a, _ in parts)
+                x = np.zeros(n)
+                for a, g in parts:
+                    x[:len(a)] += a * g
+            elif spec.get('mics'):
                 parts = []
                 for mic, g in spec['mics'].items():
                     p = path.replace('Samples/oh/', f'Samples/{mic}/').replace('/oh_', f'/{mic}_')
@@ -447,22 +469,12 @@ def write_mp3(x, dst):
 def main():
     only = set(sys.argv[1:])
     result = {}
-    cajon = {}
     for sid, spec in SPEC.items():
         if only and sid not in only:
             continue
         audio = process(spec)
-        if sid.startswith('cajon.'):
-            cajon[sid] = audio
-            continue
         result[sid] = audio
         print(f'{sid:16s} layers={len(audio)} takes={[len(r) for r in audio]}')
-    if cajon:  # 低い音＝ベース、高い音＝スラップ、残り（弱い方）＝ゴースト
-        order = sorted(cajon, key=lambda k: centroid(cajon[k][-1][0]))
-        print('cajon centroid order', [(k, round(centroid(cajon[k][-1][0]))) for k in order])
-        result['cajon.bass'] = cajon[order[0]]
-        result['cajon.slap'] = cajon[order[-1]]
-        result['cajon.ghost'] = [cajon[order[1]][0]]
     mp = {}
     for sid, audio in result.items():
         name = sid.replace('.', '/')

@@ -23,6 +23,7 @@
 <main id="wrap">
   <svg id="stage" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
   <div id="hint">画面をタップすると音が出ます</div>
+  <button id="rollBtn" aria-pressed="false" title="ロール：タップで入／切、押している間だけ入（キーボードはShift）">ロール<small>自由</small></button>
 </main>
 <section id="drummer" hidden aria-label="自動ドラマーとマス目">
   <div class="dr-row">
@@ -65,6 +66,7 @@
     <label>残響（ホールの響き） <output id="o-rev"></output><input id="s-rev" type="range" min="0" max="1" step="0.01"></label>
     <label>ロールの速さ <output id="o-rate"></output><input id="s-rate" type="range" min="6" max="28" step="1"></label>
     <label class="chk"><input id="s-roll" type="checkbox"> 長押しでロール（連打）</label>
+    <label>ロールボタンの速さ<select id="s-rsync"><option value="free">自由（上の「ロールの速さ」）</option><option value="8">テンポに合わせて 8分</option><option value="3">テンポに合わせて 3連</option><option value="16">テンポに合わせて 16分</option><option value="32">テンポに合わせて 32分</option></select></label>
     <label class="chk"><input id="s-tool" type="checkbox"> スティックや手を表示</label>
     <label class="chk"><input id="s-lab" type="checkbox"> 叩く場所の名前を表示</label>
     <p class="info" id="lat"></p>

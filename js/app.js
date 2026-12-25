@@ -7,7 +7,7 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   // ── 設定（端末に保存） ──
-  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, rollSync: 'free', labels: true, tools: true };
+  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, rollSync: 'free', kit: '', labels: true, tools: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem('perc-settings') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('perc-settings', JSON.stringify(st)); } catch (e) {} };
   Engine.st.volume = st.volume; Engine.st.reverb = st.reverb;
@@ -61,6 +61,8 @@
   }
 
   function build() {
+    const kb = document.getElementById('kitSel');
+    if (kb) kb.hidden = !/^(kit|fort)$/.test(page.id);
     if (typeof DRUMMER !== 'undefined') DRUMMER.setPage(page.id);
     const r = wrap.getBoundingClientRect();
     mode = r.width / Math.max(1, r.height) >= 1.02 ? 'L' : 'P';
@@ -645,6 +647,20 @@
   $('s-roll').checked = st.roll; $('s-roll').addEventListener('change', e => { st.roll = e.target.checked; save(); });
   $('s-tool').checked = st.tools; $('s-tool').addEventListener('change', e => { st.tools = e.target.checked; save(); });
   $('s-lab').checked = st.labels; $('s-lab').addEventListener('change', e => { st.labels = e.target.checked; svg.classList.toggle('nolab', !st.labels); save(); });
+  // ── キットの切り替え（ドラム・要塞ドラム） ──
+  Engine.setKit(st.kit);
+  if ($('kitSel')) {
+    const ks = $('kitSel').querySelector('select');
+    ks.value = st.kit;
+    ks.addEventListener('change', async () => {
+      st.kit = ks.value; save(); Engine.setKit(st.kit);
+      const ids = new Set();
+      items.forEach(it => (it.zones || []).forEach(z => sounds(z).forEach(sid => sid && ids.add(sid))));
+      await Engine.preload([...ids]);
+      const hz = findZone('kit.snare'); if (hz) strike(hz[0], hz[1], 0.85, null);   // 試しに1回鳴らす
+    });
+  }
+
   // ── ロールボタン：タップで入／切、押している間だけ入にもできる ──
   let rollLatch = false, rollHeld = 0;
   function rollOn() { return rollLatch || rollHeld > 0; }

@@ -110,7 +110,13 @@ const Engine = (() => {
     return out;
   }
 
-  function srcOf(id) { return ALIAS[id] ? ALIAS[id][0] : id; }
+  // キットの種類：'kit.snare' などを、選んだキットの同じ楽器（'kitR.snare' など）に置き換える。無い楽器はそのまま
+  let kitV = '';
+  function srcOf(id) {
+    const base = ALIAS[id] ? ALIAS[id][0] : id;
+    if (kitV && base.startsWith('kit.')) { const v = kitV + base.slice(3); if (hasRec(v)) return v; }
+    return base;
+  }
 
   async function decode(url) {
     const r = await fetch(url);
@@ -312,5 +318,5 @@ const Engine = (() => {
   function alias(id, src, rate, meta) { ALIAS[id] = [src, rate]; if (meta) META[id] = meta; }
   function meta(id, m, trim) { META[id] = m; if (trim) STRIM[id] = trim; }
 
-  return { init, unlock, play, click, stream, setOnPlay: f => { onPlay = f; }, bend, preload, ensure, set, now, latency, ready, recorded, alias, meta, st };
+  return { init, unlock, setKit: v => { kitV = v || ''; }, play, click, stream, setOnPlay: f => { onPlay = f; }, bend, preload, ensure, set, now, latency, ready, recorded, alias, meta, st };
 })();

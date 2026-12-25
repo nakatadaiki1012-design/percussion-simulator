@@ -85,3 +85,6 @@ body{display:flex;flex-direction:column;height:100dvh;
 #rollBtn[aria-pressed=true] small{color:#3a2a10}
 #panel select{background:#2a2420;color:#e9dfd2;border:1px solid #4a4038;border-radius:8px;padding:4px 6px;font-size:13px;margin-left:6px}
 @media (orientation:portrait){#rollBtn{top:62px;transform:none;width:58px;height:58px;font-size:12px;white-space:nowrap;line-height:1.1}}
+#kitSel{position:fixed;right:10px;top:62px;z-index:4;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:12px;background:rgba(30,25,21,.85);color:#e9dfd2;font-size:13px;font-weight:700}
+#kitSel[hidden]{display:none}
+#kitSel select{background:#2a2420;color:#e9dfd2;border:1px solid #4a4038;border-radius:8px;padding:6px 6px;font-size:13px}

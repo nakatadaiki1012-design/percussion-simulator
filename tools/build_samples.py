@@ -70,7 +70,15 @@ KIT = {'kick': {'kickmic': 1.0, 'oh': 0.35, 'room': 0.3},
 
 
 def kit(part, art, mics, max_s=3, **kw):
-    return dict(repo='virt', layers=pick('virt', rf'^Samples/oh/{part}/oh_{part}_{art}_vl(?P<v>\d+)(_rr(?P<r>\d+))?\.flac$', **kw), mics=KIT[mics], max_s=max_s)
+    m = mics if isinstance(mics, dict) else KIT[mics]
+    return dict(repo='virt', layers=pick('virt', rf'^Samples/oh/{part}/oh_{part}_{art}_vl(?P<v>\d+)(_rr(?P<r>\d+))?\.flac$', **kw), mics=m, max_s=max_s)
+
+
+# キットの種類：同じドラムを、マイクの混ぜ方を変えて「大きな部屋」「乾いた音」にする
+ROOM = {'kick': {'room': 1.0, 'kickmic': 0.5, 'oh': 0.45}, 'snare': {'room': 1.0, 'snaremic': 0.45, 'oh': 0.45},
+        'tom': {'room': 1.0, 'mid': 0.4, 'oh': 0.45}, 'cym': {'room': 1.0, 'oh': 0.55}}
+TIGHT = {'kick': {'kickmic': 1.0}, 'snare': {'snaremic': 1.0, 'oh': 0.12}, 'tom': {'mid': 1.0}, 'cym': {'oh': 1.0, 'mid': 0.35}}
+VSN = 'Membranophones/Struck Membranophones/'
 
 
 VC = lambda pat, max_s=3, **kw: dict(repo='vcsl', layers=pick('vcsl', pat, **kw), max_s=max_s)
@@ -215,6 +223,38 @@ SPEC = {
     'kit.ride':  kit('ride', 'ride', 'cym', max_s=4.0),
     'kit.bell':  kit('ride', 'bell', 'cym', max_s=4.0),
     # 要塞ドラム用のシンバル
+    # ── キットの種類 ──
+    'kitR.kick':  kit('kick', 'snoff', ROOM['kick'], max_s=1.8),
+    'kitR.snare': kit('snare', 'center', ROOM['snare'], max_s=1.8),
+    'kitR.rim':   kit('snare', 'rimshot', ROOM['snare'], max_s=1.8),
+    'kitR.xstick': kit('snare', 'crossstick', ROOM['snare'], max_s=1.0),
+    'kitR.hhC':   kit('hh', 'closed', ROOM['cym'], max_s=1.0),
+    'kitR.hhO':   kit('hh', 'open', ROOM['cym'], max_s=3.0),
+    'kitR.hhP':   kit('hh', 'pedal', ROOM['cym'], max_s=0.8),
+    'kitR.tom1':  kit('htom', 'center', ROOM['tom'], max_s=2.5),
+    'kitR.tom3':  kit('ltom', 'center', ROOM['tom'], max_s=3.0),
+    'kitR.crash': kit('crash', 'crash', ROOM['cym'], max_s=5.0),
+    'kitR.ride':  kit('ride', 'ride', ROOM['cym'], max_s=4.5),
+    'kitR.bell':  kit('ride', 'bell', ROOM['cym'], max_s=4.5),
+    'kitT.kick':  kit('kick', 'snoff', TIGHT['kick'], max_s=0.6),
+    'kitT.snare': kit('snare', 'center', TIGHT['snare'], max_s=0.6),
+    'kitT.rim':   kit('snare', 'rimshot', TIGHT['snare'], max_s=0.7),
+    'kitT.xstick': kit('snare', 'crossstick', TIGHT['snare'], max_s=0.4),
+    'kitT.hhC':   kit('hh', 'closed', TIGHT['cym'], max_s=0.4),
+    'kitT.hhO':   kit('hh', 'open', TIGHT['cym'], max_s=1.8),
+    'kitT.hhP':   kit('hh', 'pedal', TIGHT['cym'], max_s=0.4),
+    'kitT.tom1':  kit('htom', 'center', TIGHT['tom'], max_s=1.0),
+    'kitT.tom3':  kit('ltom', 'center', TIGHT['tom'], max_s=1.3),
+    'kitT.crash': kit('crash', 'crash', TIGHT['cym'], max_s=3.0),
+    'kitT.ride':  kit('ride', 'ride', TIGHT['cym'], max_s=3.0),
+    'kitT.bell':  kit('ride', 'bell', TIGHT['cym'], max_s=3.0),
+    # ビンテージ：別のスネア・大きな胴のバスドラム・別のタム（VCSL）。シンバルはスタジオのまま
+    'kitV.kick':  VC(r'/Bass Drum 1/BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=1.6),
+    'kitV.snare': VC(r'/Snare Drum, Modern 2/Snare3M_HitSN_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
+    'kitV.rim':   VC(r'/Snare Drum, Modern 3/Snare4_rimshot_v(?P<v>\d)_rr(?P<r>\d)\w*\.wav$', max_s=1.0),
+    'kitV.xstick': VC(r'/Snare Drum, Modern 2/Snare3M_Xstick_v(?P<v>\d)_rr(?P<r>\d)\w*\.wav$', max_s=0.6),
+    'kitV.tom1':  VC(r'/Tom 1/Stick/TomH_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.8),
+    'kitV.tom3':  VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=2.2),
     'fort.crash2': kit('flatride', 'crash', 'cym', max_s=4.0),
     'fort.china': dict(kit('crash', 'crash', 'cym', max_s=3.0), post=trash(rate=0.82, tau=1.1, drive=2.6, hp=6)),
     'fort.splash': dict(kit('crash', 'crash', 'cym', max_s=1.4), post=trash(rate=1.75, tau=0.45, hp=4)),

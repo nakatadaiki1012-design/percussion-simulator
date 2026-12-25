@@ -676,10 +676,8 @@ const SAMPLES = {
    "samples/wa/odaiko_2b.mp3"
   ],
   [
-   "samples/wa/odaiko_3a.mp3"
-  ],
-  [
-   "samples/wa/odaiko_4a.mp3"
+   "samples/wa/odaiko_3a.mp3",
+   "samples/wa/odaiko_3b.mp3"
   ]
  ],
  "wa.odaikoEdge": [

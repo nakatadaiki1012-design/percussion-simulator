@@ -263,9 +263,11 @@ SPEC = {
     'perc.gong': VC(r'/Gong 1/(?:[^/]+/)?gong_(?P<v>p|mf|f|fff)\.wav$', vel_order=['p', 'mf', 'f', 'fff'], layers=4, max_s=9.0),
     'perc.gongEdge': VC(r'/Gong 2/(?:[^/]+/)?hit_(?P<v>light|full)(?P<r>\d)\.mp3$', vel_order=['light', 'full'], max_s=8.0),
     # 和太鼓（近い太鼓の録音を加工）
-    'wa.odaiko': dict(VC(r'/Bass Drum 2/(?:[^/]+/)?bassdrum_hit_(?P<v>mp|mf|f|ff)(?P<r>\d?)\.wav$', vel_order=['mp', 'mf', 'f', 'ff'], layers=4, max_s=6.0),
-                      post=blend(0.96, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_1.wav', 0.62, 0.7), ('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav', 0.7, 0.35)],
-                                 click=0.4, drive=1.8, freqs=(620, 1080, 1900), body=(58, 1.6, 0.35))),
+    # 大太鼓：硬いバチで叩いたティンパニ（大きな皮・長い「ドーン」）を低くして、木のバチの当たりと胴の鳴りを重ねる
+    'wa.odaiko': dict(VC(r'/Timpani 1/Hit/Timpani1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=7.0),
+                      post=blend(0.6, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav', 0.72, 0.45),
+                                       ('vcsl', 'Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_ff.wav', 1.0, 0.3)],
+                                 click=0.45, drive=1.6, tau=2.4, freqs=(520, 900, 1600), body=(56, 2.2, 0.3))),
     'wa.odaikoEdge': dict(VC(r'/Bass Drum 1/(?:[^/]+/)?BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=3.5),
                           post=taiko(rate=0.72, click=0.55, drive=1.7, tau=0.9, freqs=(700, 1200, 2100))),
     'wa.nagado': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.5),
@@ -273,8 +275,10 @@ SPEC = {
                                  click=0.38, drive=1.9, freqs=(780, 1320, 2300), body=(92, 0.9, 0.3))),
     'wa.nagadoEdge': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.5),
                           post=taiko(rate=0.95, click=0.6, drive=1.6, tau=0.32, freqs=(820, 1400, 2450))),
-    'wa.shime': dict(VP(r'perc/oh/timbales/timb13_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=1.2),
-                     post=blend(1.45, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/EthnicLargeStick_rimshot_1.wav', 1.5, 0.35)], click=0.3, drive=1.5, tau=0.22, freqs=(1500, 2600, 4100))),
+    # 締太鼓：スティックで叩いたタムをぐっと張った高さにして、短く乾いた「カン」にする（金属の響きが出ないように）
+    'wa.shime': dict(VP(r'(?P<r>mid|oh)/htom/(?:mid|oh)_htom_center_vl(?P<v>\d+)\.flac$', max_s=1.0),
+                     post=blend(2.1, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/EthnicLargeStick_rimshot_1.wav', 2.0, 0.25)],
+                                click=0.5, drive=1.8, tau=0.2, freqs=(1800, 3100, 4800), body=(390, 0.15, 0.25))),
     'wa.odaikoFuchi': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.6), post=shaped(rate=0.5, tau=0.07)),
     'wa.nagadoFuchi': dict(VP(r'perc/oh/woodblock/woodblock_lo_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.5), post=shaped(rate=0.6, tau=0.06)),
     'wa.shimeFuchi': dict(VP(r'perc/oh/woodblock/woodblock_hi_vl(?P<v>\d)_rr(?P<r>\d)\.wav$', max_s=0.4), post=shaped(rate=0.8, tau=0.04)),

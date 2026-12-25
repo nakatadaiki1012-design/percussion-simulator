@@ -7,6 +7,7 @@
 | タブラ（samples/tabla/） | TablaLab で使用していた Freesound の録音（ID 130404〜130430） | 一般公開する前に Freesound で各録音のライセンスを確認すること |
 
 和太鼓（samples/wa/）は、本物の和太鼓の自由に使える録音が見つからなかったため、近い楽器の CC0 録音を加工して作っています（tools/build_samples.py）。
+大太鼓は硬いバチで叩いたティンパニ（VCSL）、締太鼓はスティックで叩いたタム（Virtuosity Drums）を元にしています。
 - 大太鼓：VCSL の Bass Drum 1・2 ＋ バチの当たり音（合成）
 - 長胴太鼓：VCSL の Tom 2（スティック）を低くしたもの ＋ バチの当たり音
 - 締め太鼓：Virtuosity Drums のティンバレスを高くしたもの

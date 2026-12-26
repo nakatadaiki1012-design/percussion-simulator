@@ -191,6 +191,76 @@ def blend(rate, parts, click=0.4, drive=1.7, tau=None, freqs=(760, 1290, 2250), 
 
 
 
+# 大太鼓の「お手本」：ユーザーが送ってくれた本物の大太鼓の演奏から測った、音の高さごとの強さ（1/3オクターブごと、dB）。
+# 音そのものは使わず、この数字に合わせて音色を整える。40Hz から 1/3 オクターブずつ
+ODAIKO_REF = [-54, -48, -26, -11, -11, -11, 0, -6, -3, -7, -12, -21, -25, -31, -38, -39, -43, -48, -53, -60, -67, -71, -72, -76, -78]
+# お手本の消え方（叩いてからの秒数, dB）
+ODAIKO_ENV = [(0, 0), (0.05, -1), (0.1, -4), (0.2, -7), (0.3, -11), (0.5, -18), (0.8, -26), (1.0, -30), (1.6, -42), (2.5, -60)]
+BANDS = [40 * 2 ** (k / 3) for k in range(25)]
+
+
+def band_curve(x):
+    n = int(SR * 0.6)
+    a = np.pad(x[:n], (0, max(0, n - len(x))))[:n] * np.hanning(n)
+    sp = np.abs(np.fft.rfft(a, 1 << 16)) ** 2
+    fr = np.fft.rfftfreq(1 << 16, 1 / SR)
+    out = np.array([10 * np.log10(sp[(fr >= c / 2 ** (1 / 6)) & (fr < c * 2 ** (1 / 6))].mean() + 1e-20) for c in BANDS])
+    return out - out.max()
+
+
+def eq_apply(x, gains_db):
+    """周波数ごとに音量を変える（1/3オクターブの値をなめらかにつないで）"""
+    n = 1 << int(np.ceil(np.log2(len(x) + SR)))
+    X = np.fft.rfft(x, n)
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    g = np.interp(np.log2(np.maximum(fr, 20)), np.log2(BANDS), gains_db)
+    return np.fft.irfft(X * 10 ** (g / 20), n)[:len(x)]
+
+
+def env_match(x, env):
+    """音の消え方をお手本に合わせる"""
+    on = int(np.argmax(np.abs(x) > np.abs(x).max() * 0.1))
+    rms = np.sqrt(np.convolve(x ** 2, np.ones(1323) / 1323, mode='same')) + 1e-9
+    cur = 20 * np.log10(rms / rms.max())
+    t = np.maximum(0, np.arange(len(x)) - on) / SR
+    tgt = np.interp(t, [a for a, _ in env], [b for _, b in env])
+    g = np.clip(tgt - cur, -45, 10)
+    g[:on + int(SR * 0.03)] = 0                       # 叩いた瞬間はそのまま
+    g = np.convolve(g, np.ones(2205) / 2205, mode='same')
+    return x * 10 ** (g / 20)
+
+
+def refmatch(parts, ref, env, hi_cap=2500, keep_ref_file=None, rate=1.0):
+    """録音を重ねて、お手本の音色と消え方に合わせる。音色の補正は一番強いテイクで決めて、全部の強さに同じだけかける"""
+    eq = {}
+    def mix(x):
+        x = resample(x, rate)
+        a = int(np.argmax(np.abs(x) > np.abs(x).max() * 0.05)); pk = np.abs(x).max() or 1
+        for repo, path, r, g in parts:
+            y = resample(load(fetch(repo, [path])[0]), r)
+            y = y[int(np.argmax(np.abs(y) > np.abs(y).max() * 0.05)):] / (np.abs(y).max() or 1) * pk * g
+            if a + len(y) > len(x): x = np.concatenate([x, np.zeros(a + len(y) - len(x))])
+            x[a:a + len(y)] += y
+        return x
+    def post(x, li, nl):
+        if 'g' not in eq:
+            base = mix(load(fetch(keep_ref_file[0], [keep_ref_file[1]])[0]))
+            B = np.array(BANDS); mid = (B > 100) & (B < 1000)
+            g = np.zeros(len(B))
+            for _ in range(4):   # 合わせて、測り直して、また合わせる
+                y = env_match(eq_apply(base, g), env)
+                d = np.array(ref) - band_curve(y[int(np.argmax(np.abs(y) > np.abs(y).max() * 0.1)):])
+                d -= d[mid].mean()
+                g = np.clip(g + 0.8 * d, -30, 14)
+                g[B > hi_cap] = np.maximum(g[B > hi_cap], -10)   # バチの「カッ」は少し残す
+            eq['g'] = g
+        x = mix(x)
+        sub = np.where(np.array(BANDS) < 56, -12.0, 0.0)          # 弱く叩いた録音に残る、低すぎるうなりを切る
+        x = eq_apply(x, eq['g'] + sub)
+        return env_match(x, env)
+    return post
+
+
 def trash(rate=1.0, tau=None, drive=0.0, hp=0):
     """シンバルの加工：チャイナ（ガシャッと汚れた音）、スプラッシュ（小さく短い）、スタック用"""
     def post(x, li, nl):
@@ -314,10 +384,11 @@ SPEC = {
     'perc.gongEdge': VC(r'/Gong 2/(?:[^/]+/)?hit_(?P<v>light|full)(?P<r>\d)\.mp3$', vel_order=['light', 'full'], max_s=8.0),
     # 和太鼓（近い太鼓の録音を加工）
     # 大太鼓：硬いバチで叩いたティンパニ（大きな皮・長い「ドーン」）を低くして、木のバチの当たりと胴の鳴りを重ねる
-    'wa.odaiko': dict(VC(r'/Timpani 1/Hit/Timpani1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=7.0),
-                      post=blend(0.6, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav', 0.72, 0.45),
-                                       ('vcsl', 'Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_ff.wav', 1.0, 0.3)],
-                                 click=0.45, drive=1.6, tau=2.4, freqs=(520, 900, 1600), body=(56, 2.2, 0.3))),
+    'wa.odaiko': dict(VS(r'giant/mallet/EthnicLargeMallet_hit_(?P<v>pp|mf|f|ff)_(?P<r>\d)\.wav$', vel_order=['pp', 'mf', 'f', 'ff'], layers=3, max_s=3.0),
+                      post=refmatch([('vcsl', VSN + 'Timpani 1/Hit/Timpani1_Hit_v4_rr1_Sum.wav', 1.0, 0.55),
+                                     ('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav', 1.3, 0.45)],
+                                    ODAIKO_REF, ODAIKO_ENV, rate=1.15,
+                                    keep_ref_file=('vsco', 'VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_1.wav'))),
     'wa.odaikoEdge': dict(VC(r'/Bass Drum 1/(?:[^/]+/)?BDrumNew_hit_v(?P<v>\d)_rr(?P<r>\d)_Sum\.wav$', max_s=3.5),
                           post=taiko(rate=0.72, click=0.55, drive=1.7, tau=0.9, freqs=(700, 1200, 2100))),
     'wa.nagado': dict(VC(r'/Tom 2/Stick/TomL_HitS_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.5),

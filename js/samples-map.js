@@ -680,20 +680,6 @@ const SAMPLES = {
    "samples/tabla/dhec.mp3"
   ]
  ],
- "wa.odaiko": [
-  [
-   "samples/wa/odaiko_1a.mp3",
-   "samples/wa/odaiko_1b.mp3"
-  ],
-  [
-   "samples/wa/odaiko_2a.mp3",
-   "samples/wa/odaiko_2b.mp3"
-  ],
-  [
-   "samples/wa/odaiko_3a.mp3",
-   "samples/wa/odaiko_3b.mp3"
-  ]
- ],
  "wa.odaikoEdge": [
   [
    "samples/wa/odaikoEdge_1a.mp3",
@@ -2636,6 +2622,18 @@ const SAMPLES = {
   [
    "samples/kitV/tom3_3a.mp3",
    "samples/kitV/tom3_3b.mp3"
+  ]
+ ],
+ "wa.odaiko": [
+  [
+   "samples/wa/odaiko_1a.mp3"
+  ],
+  [
+   "samples/wa/odaiko_2a.mp3"
+  ],
+  [
+   "samples/wa/odaiko_3a.mp3",
+   "samples/wa/odaiko_3b.mp3"
   ]
  ]
 };

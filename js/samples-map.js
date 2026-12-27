@@ -2635,5 +2635,47 @@ const SAMPLES = {
    "samples/wa/odaiko_3a.mp3",
    "samples/wa/odaiko_3b.mp3"
   ]
+ ],
+ "gagaku.shoko": [
+  [
+   "samples/gagaku/shoko_1a.mp3"
+  ],
+  [
+   "samples/gagaku/shoko_2a.mp3"
+  ],
+  [
+   "samples/gagaku/shoko_3a.mp3"
+  ]
+ ],
+ "gagaku.shoko2": [
+  [
+   "samples/gagaku/shoko2_1a.mp3"
+  ],
+  [
+   "samples/gagaku/shoko2_2a.mp3"
+  ],
+  [
+   "samples/gagaku/shoko2_3a.mp3"
+  ]
+ ],
+ "kabuki.tsuke": [
+  [
+   "samples/kabuki/tsuke_1a.mp3",
+   "samples/kabuki/tsuke_1b.mp3"
+  ]
+ ],
+ "kabuki.tsuke2": [
+  [
+   "samples/kabuki/tsuke2_1a.mp3",
+   "samples/kabuki/tsuke2_1b.mp3"
+  ]
+ ],
+ "kabuki.kane": [
+  [
+   "samples/kabuki/kane_1a.mp3"
+  ],
+  [
+   "samples/kabuki/kane_2a.mp3"
+  ]
  ]
 };

@@ -165,41 +165,17 @@
     return one(-80, 10) + one(80, -10);
   }
 
-  PAGES.push({ id: 'jp', name: '日本の打楽器', bg: ['#1b1310', '#0a0706', '#5a1a14'], lazy: 1,
-    pieces: [
-      { id: 'kotsu', name: '小鼓', L: [260, 300, 1], P: [250, 300, 0.85], art: tsuzumi(112, 'url(#gHide)', '#d6453a'), round: 128, pan: -0.5,
-        zones: [
-          { c: [0, 0, 128], ring: 70, s: 'jp.kotsuTa', t: 'タ', h: 'ふち', lp: [0, -100] },
-          { c: [0, 0, 70], s: 'jp.kotsuPon', t: 'ポン', h: '上へなぞると音が上がる', bend: 1 },
-        ] },
-      { id: 'ookawa', name: '大鼓（おおかわ）', L: [640, 300, 1], P: [650, 300, 0.85], art: tsuzumi(120, 'url(#gHeadW)', '#e0a030'), round: 136, pan: -0.2,
-        zones: [
-          { c: [0, 0, 136], ring: 70, s: 'jp.ookawaS', t: 'チ', h: '弱く', lp: [0, -105] },
-          { c: [0, 0, 70], s: 'jp.ookawa', t: 'カーン' },
-        ] },
-      { id: 'moku', name: '木魚', L: [1040, 330, 1], P: [250, 690, 0.85], art: `<g transform="translate(-80 10)">${mokugyo(120)}</g><g transform="translate(115 -40) scale(.62)">${mokugyo(120)}</g>`, pan: 0.15, anim: 'pulse',
-        zones: [
-          { c: [-80, 10, 128], s: 'jp.mokuL', t: 'ポク（大）' },
-          { c: [115, -40, 80], s: 'jp.mokuS', t: 'ポク（小）' },
-        ] },
-      { id: 'rin', name: 'おりん', L: [1410, 320, 1], P: [650, 690, 0.85], art: `<g transform="translate(0 -70)">${rinBowl(92)}</g><g transform="translate(0 145) scale(.62)">${rinBowl(92)}</g>`, pan: 0.5, anim: 'still',
-        zones: [
-          { c: [0, -70, 92], ring: 40, s: 'jp.rinL', t: 'チーン（大）', lp: [0, -140] },
-          { c: [0, -70, 40], s: 'jp.rinMute', t: '止める' },
-          { c: [0, 145, 57], ring: 24, s: 'jp.rinS', t: 'チーン（小）', lp: [0, 102] },
-          { c: [0, 145, 24], s: 'jp.rinMuteS', t: '止', nok: 1 },
-        ] },
-      { id: 'kagura', name: '神楽鈴', L: [440, 640, 0.8], P: [250, 1110, 0.7], art: kagura(), anim: 'shake', pan: -0.35,
-        zones: [
-          { r: [-170, -130, 340, 190], s: 'jp.suzuShake', t: 'シャン', h: '長押しで振り続ける', roll: 1, lp: [0, -40] },
-          { r: [-40, 60, 80, 180], s: 'jp.suzu', t: 'シャン（1回）', lp: [0, 140] },
-        ] },
-      { id: 'chappa', name: 'チャッパ', L: [1060, 700, 0.9], P: [650, 1110, 0.8], art: chappa(), anim: 'shake', pan: 0.2,
-        zones: [
-          { r: [-170, -100, 340, 200], s: 'jp.chappa', t: 'チャーン', lp: [0, 70] },
-          { c: [0, 0, 30], s: 'jp.chappaM', t: '止める', lp: [0, -40] },
-        ] },
-    ] });
+  // 雅楽・能・歌舞伎：写真で叩くページ（楽器の位置は scenes.js）
+  PAGES.push({ id: 'gagaku', name: '雅楽', bg: ['#1e1410', '#0b0706', '#6a1a12'], lazy: 1, pieces: [] });
+  PAGES.push({ id: 'noh', name: '能', bg: ['#22170e', '#0c0805', '#7a4a1a'], lazy: 1, pieces: [] });
+  PAGES.push({ id: 'kabuki', name: '歌舞伎', bg: ['#1b1310', '#0a0706', '#5a1a14'], lazy: 1, pieces: [] });
+  // 近い録音を高さを変えて使う
+  [['gagaku.kakko', 'wa.shime', 1.32], ['gagaku.kakkoRim', 'wa.shimeFuchi', 1.25],
+    ['gagaku.taiko', 'orch.bd', 1.0], ['gagaku.taikoS', 'orch.bdEdge', 1.0],
+    ['noh.taiko', 'wa.shime', 1.05], ['noh.taikoTsu', 'wa.shimeFuchi', 0.92]]
+    .forEach(([id, src, r]) => Engine.alias(id, src, r, { rv: 0.3 }));
+  [['gagaku.shoko', 0.5], ['gagaku.shoko2', 0.5], ['kabuki.tsuke', 0.9], ['kabuki.tsuke2', 0.9], ['kabuki.kane', 0.5]]
+    .forEach(([id, t]) => Engine.meta(id, { rv: 0.3 }, t));
   [['jp.kotsuPon', 0.85], ['jp.kotsuTa', 0.7], ['jp.ookawa', 0.7], ['jp.ookawaS', 0.6], ['jp.mokuL', 0.85], ['jp.mokuS', 0.8], ['jp.suzu', 0.5], ['jp.suzuShake', 0.5]]
     .forEach(([id, t]) => Engine.meta(id, { rv: 0.3 }, t));
   Engine.meta('jp.chappa', { rv: 0.3, group: 'chappa' }, 0.5);

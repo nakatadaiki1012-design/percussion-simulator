@@ -121,12 +121,24 @@ const DRUMMER = (() => {
       ['wa.shime', 'xgxgxgxgxgxgxgxg'],
       ['wa.kane', 'x--x--x-x--x--x-'],
     ] },
-    // ── 日本の打楽器（お囃子ふう） ──
-    { id: 'hayashi', name: 'お囃子ふう', pages: ['jp'], bpm: 96, fill: null, lanes: [
+    // ── 雅楽・能・歌舞伎 ──
+    { id: 'gagaku', name: '雅楽ふう（ゆっくり）', pages: ['gagaku'], bpm: 56, fill: null, lanes: [
+      ['gagaku.kakko', '----------xxxxxx'],
+      ['gagaku.taikoS', '--------x-------'],
+      ['gagaku.taiko', '------------X---'],
+      ['gagaku.shoko', 'x-------x-------'],
+    ] },
+    { id: 'hayashi', name: '能の囃子ふう', pages: ['noh'], bpm: 84, fill: null, lanes: [
       ['jp.ookawa', 'X-------X--c----'],
       ['jp.kotsuPon', '----x--x----x-x-'],
-      ['jp.chappa', 'x---x---x---x---'],
-      ['jp.suzu', 'c-------c-------'],
+      ['noh.taiko', '--x---x---x-x-x-'],
+      ['noh.taikoTsu', 'c---c---c-------'],
+    ] },
+    { id: 'kabuki', name: '歌舞伎の立ち回り', pages: ['kabuki'], bpm: 132, fill: null, lanes: [
+      ['kabuki.tsuke2', 'X-------X---x---'],
+      ['kabuki.tsuke', '----x-x-----x-x-'],
+      ['wa.nagado', 'x---x---x---x---'],
+      ['wa.kane', 'x-x-x-x-x-x-x-x-'],
     ] },
     // ── 大太鼓・小太鼓（マーチ） ──
     { id: 'march', name: 'マーチ', pages: ['orch'], bpm: 116, fill: null, lanes: [

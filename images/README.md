@@ -215,7 +215,7 @@ Deep wine-red sparkle drum shells with chrome hardware, white coated drum heads 
 Warm moody studio lighting, sharp focus everywhere, no person, no hands, no sticks, no text, no logos.
 ```
 
-## 23. 雅楽（scene_gagaku.jpg）
+## 23. 雅楽（scene_gagaku.jpg）✅
 
 ```
 Photorealistic wide landscape photo (16:9) of traditional Japanese gagaku court music percussion instruments on a dark polished wooden stage with a deep green cloth, seen from the front and slightly above, all instruments fully inside the frame with space between them:
@@ -227,7 +227,7 @@ Warm dim lighting like a shrine hall at night, sharp focus everywhere, no person
 
 ---
 
-## 24. 能（scene_noh.jpg）
+## 24. 能（scene_noh.jpg）✅
 
 ```
 Photorealistic wide landscape photo (16:9) of the three percussion instruments of a Japanese Noh play (hayashi) placed on a light hinoki wood Noh stage floor, with a softly lit painted old pine tree on the wooden back wall, seen from the front and slightly above, all instruments fully inside the frame with space between them:
@@ -239,7 +239,7 @@ Calm warm stage lighting, sharp focus everywhere, no person, no hands, no text, 
 
 ---
 
-## 25. 歌舞伎（scene_kabuki.jpg）
+## 25. 歌舞伎（scene_kabuki.jpg）✅
 
 ```
 Photorealistic wide landscape photo (16:9) of traditional Japanese kabuki sound-effect percussion instruments (geza ongaku) arranged on a dark wooden stage floor in front of a black, green and persimmon striped kabuki curtain, seen from the front and slightly above, all instruments fully inside the frame with space between them:

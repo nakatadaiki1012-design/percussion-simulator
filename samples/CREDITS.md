@@ -56,3 +56,8 @@
 ## カホン（samples/cajon/）
 Karoryfer Lecolds「Gogodze Phu Vol I」（CC0 1.0）https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i
 前の面5か所・横2種・響き線を外した音。前と後ろのマイクを混ぜて使っています。
+
+
+### 雅楽・能・歌舞伎
+
+鉦鼓は金床（VCSL）、ツケはスラップスティックとウッドブロック（VCSL）、本釣鐘はチューブラーベルとゴング（VCSL）の録音を加工しています。鞨鼓・能の太鼓は締太鼓の音、楽太鼓は大太鼓（コンサート用）の音の高さを変えて使っています。

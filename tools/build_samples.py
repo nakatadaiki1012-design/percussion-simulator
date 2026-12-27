@@ -261,6 +261,18 @@ def refmatch(parts, ref, env, hi_cap=2500, keep_ref_file=None, rate=1.0):
     return post
 
 
+def flam(inner, gap=0.055, g=0.55):
+    """2回続けて叩く音（チチン・バタッ）：弱い1打目のすぐ後に本打ち"""
+    def post(x, li, nl):
+        x = inner(x, li, nl) if inner else x
+        d = int(SR * gap)
+        out = np.zeros(len(x) + d)
+        out[:len(x)] += x * g
+        out[d:] += x
+        return out
+    return post
+
+
 def trash(rate=1.0, tau=None, drive=0.0, hp=0):
     """シンバルの加工：チャイナ（ガシャッと汚れた音）、スプラッシュ（小さく短い）、スタック用"""
     def post(x, li, nl):
@@ -498,6 +510,17 @@ SPEC = {
     # りん：VCSL のハンドチャイム（金属を打った長い響き）＋ネパールの鈴の当たり音
     'jp.rinL': dict(VC(r'/Hand Chimes/sus_C4_r(?P<r>\d+)_main\.wav$', max_s=6), post=layered(0.995, 'Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav', og=0.35, orate=0.5)),
     'jp.rinS': dict(VC(r'/Hand Chimes/sus_C5_r(?P<r>\d+)_main\.wav$', max_s=5), post=layered(0.94, 'Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav', og=0.3, orate=0.8)),
+    # 雅楽：鉦鼓（しょうこ）＝小さな青銅の皿を角の撥で打つ「チン」「チチン」
+    'gagaku.shoko': dict(VC(r'/Anvil/(?:[^/]+/)?Anvil_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.5), post=shaped(rate=0.95, tau=1.1)),
+    'gagaku.shoko2': dict(VC(r'/Anvil/(?:[^/]+/)?Anvil_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=3.5), post=flam(shaped(rate=0.95, tau=1.1), gap=0.07, g=0.5)),
+    # 歌舞伎：ツケ＝板を2本の木で打つ「バッ」「バタッ」
+    'kabuki.tsuke': dict(VC(r'/Slapstick/slapstick_rr(?P<r>\d)\.wav$', max_s=0.6),
+                         post=layered(0.86, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.45, orate=0.55)),
+    'kabuki.tsuke2': dict(VC(r'/Slapstick/slapstick_rr(?P<r>\d)\.wav$', max_s=0.6),
+                          post=flam(layered(0.86, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.45, orate=0.55), gap=0.06, g=0.6)),
+    # 歌舞伎：本釣鐘（ほんつりがね）＝お寺の鐘を小さくしたもの「ゴーン」
+    'kabuki.kane': dict(VC(r'/Tubular Bells 1/chimes_C3_(?P<v>pp|f)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'f'], max_s=9.0),
+                        post=layered(0.56, 'Idiophones/Struck Idiophones/Gong 1/gong_mf.wav', og=0.3, orate=1.1)),
     'perc.hyoshigi': dict(VC(r'/Claves/Claves1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
                           post=layered(1.5, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.5, orate=1.4, tau=0.3)),  # 高く鋭い「カーン」
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),

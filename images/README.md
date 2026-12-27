@@ -251,6 +251,14 @@ on the right, a red-lacquered round mokugyo temple block on a cushion, a brass r
 Warm theatrical lighting, sharp focus everywhere, no person, no hands, no text, no logos.
 ```
 
+## 26. 和太鼓に神楽鈴を足す（scene_wa.jpg を作り直す）
+
+今の和太鼓の写真（scene_wa.jpg）を Gemini に貼って、次の文で「足して」もらうのがおすすめです（楽器の位置が変わらないので、叩く場所の位置合わせが少なくて済みます）。
+
+```
+Edit this photo: add a Japanese kagura suzu (a shrine bell tree: a wooden handle with three tiers of small round golden bells and long red, green, white, yellow and purple ribbons) lying on a small dark red cushion on the wooden floor in the empty space at the bottom center of the image, between the big drum's stand and the middle drum. Keep everything else in the photo exactly the same: same drums, same positions, same lighting and camera angle. The bell tree must be fully inside the frame. No person, no hands, no text.
+```
+
 ## よくある失敗と直し方（Gemini への追加の頼み方）
 
 | 失敗 | 追加で頼む言葉 |

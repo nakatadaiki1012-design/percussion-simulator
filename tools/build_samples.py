@@ -499,7 +499,7 @@ SPEC = {
     'jp.rinL': dict(VC(r'/Hand Chimes/sus_C4_r(?P<r>\d+)_main\.wav$', max_s=6), post=layered(0.995, 'Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav', og=0.35, orate=0.5)),
     'jp.rinS': dict(VC(r'/Hand Chimes/sus_C5_r(?P<r>\d+)_main\.wav$', max_s=5), post=layered(0.94, 'Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav', og=0.3, orate=0.8)),
     'perc.hyoshigi': dict(VC(r'/Claves/Claves1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
-                          post=layered(0.68, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.55)),
+                          post=layered(1.5, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.5, orate=1.4, tau=0.3)),  # 高く鋭い「カーン」
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),
 }
 

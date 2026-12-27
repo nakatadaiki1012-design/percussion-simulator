@@ -215,6 +215,42 @@ Deep wine-red sparkle drum shells with chrome hardware, white coated drum heads 
 Warm moody studio lighting, sharp focus everywhere, no person, no hands, no sticks, no text, no logos.
 ```
 
+## 23. 雅楽（scene_gagaku.jpg）
+
+```
+Photorealistic wide landscape photo (16:9) of traditional Japanese gagaku court music percussion instruments on a dark polished wooden stage with a deep green cloth, seen from the front and slightly above, all instruments fully inside the frame with space between them:
+on the left, a kakko barrel drum lying horizontally on a low black-lacquered stand, both skin heads with black and white painted rings visible, two thin wooden sticks resting on the stand;
+in the center, a large gakudaiko drum hanging inside a tall round red-lacquered frame decorated with golden flame-shaped ornaments, its painted head with a red and gold mitsudomoe swirl crest facing the camera, a pair of padded beaters leaning against the stand;
+on the right, a shoko small bronze gong hanging inside a smaller round ornate red-and-gold frame, its bronze face facing the camera, two thin horn-tipped sticks resting beside it.
+Warm dim lighting like a shrine hall at night, sharp focus everywhere, no person, no hands, no text, no logos.
+```
+
+---
+
+## 24. 能（scene_noh.jpg）
+
+```
+Photorealistic wide landscape photo (16:9) of the three percussion instruments of a Japanese Noh play (hayashi) placed on a light hinoki wood Noh stage floor, with a softly lit painted old pine tree on the wooden back wall, seen from the front and slightly above, all instruments fully inside the frame with space between them:
+on the left, a kotsuzumi shoulder drum with orange-red cords, its pale skin head facing the camera;
+in the middle, an otsuzumi hip drum with cream-white skin heads and orange-red cords, slightly larger, its head facing the camera;
+on the right, a Noh taiko (small shime-daiko) resting tilted on a low wooden stand with its round cowhide head facing up toward the camera, a small round deerskin patch in the center of the head, and two short thick wooden bachi sticks laid across the stand.
+Calm warm stage lighting, sharp focus everywhere, no person, no hands, no text, no logos.
+```
+
+---
+
+## 25. 歌舞伎（scene_kabuki.jpg）
+
+```
+Photorealistic wide landscape photo (16:9) of traditional Japanese kabuki sound-effect percussion instruments (geza ongaku) arranged on a dark wooden stage floor in front of a black, green and persimmon striped kabuki curtain, seen from the front and slightly above, all instruments fully inside the frame with space between them:
+front left, a tsuke-ita flat rectangular wooden board lying on the floor with two square wooden tsuke clappers on it;
+front center, a pair of hyoshigi wooden clappers (two rectangular hardwood sticks joined by a cord);
+left back, a miya-daiko barrel drum with a red-brown wooden body and tacks, standing on a low wooden stand with its head tilted toward the camera, two thick bachi sticks resting on it;
+right back, a small honzuri-gane temple bell (dark bronze, bonsho-shaped) hanging from a wooden frame with a small padded wooden striker;
+on the right, a red-lacquered round mokugyo temple block on a cushion, a brass rin singing bowl on a red cushion with its opening facing up, a pair of small bronze chappa hand cymbals with red cords, and an atarigane small bronze gong bowl with a deer-horn striker.
+Warm theatrical lighting, sharp focus everywhere, no person, no hands, no text, no logos.
+```
+
 ## よくある失敗と直し方（Gemini への追加の頼み方）
 
 | 失敗 | 追加で頼む言葉 |

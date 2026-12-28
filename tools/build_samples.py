@@ -611,6 +611,17 @@ def write_mp3(x, dst):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '112k', dst], input=pcm, check=True)
 
 
+# 効果音ラボ（https://soundeffect-lab.info/）の音。アプリの中で使うのは自由だが、音のファイルを配るのは禁止。
+# だから公開の GitHub には入れない：元の音は ../ext/wikimedia/user/ に置き（Git の外）、
+# tools/private_sounds.sh が samples/private/ と js/samples-private.js（どちらも .gitignore）を作る
+PRIVATE_SPEC = {
+    'wa.nagado': lambda: dict(repo='wmc', layers=pick('wmc', r'^user/nagado_rr(?P<r>\d)\.wav$', layers=1, rrs=2), max_s=3.5),
+    'wa.nagadoFuchi': lambda: dict(repo='wmc', layers=pick('wmc', r'^user/fuchi_rr(?P<r>\d)\.wav$', layers=1, rrs=2), max_s=0.6),
+    'jp.kotsuPon': lambda: dict(repo='wmc', layers=pick('wmc', r'^kotsuzumi/pon_v(?P<v>\d)_rr(?P<r>\d)(?:_user)?\.wav$', layers=2, rrs=4), max_s=0.7),
+}
+if os.environ.get('PRIVATE_SOUNDS'):
+    SPEC.update({k: f() for k, f in PRIVATE_SPEC.items()})
+
 def main():
     only = set(sys.argv[1:])
     result = {}

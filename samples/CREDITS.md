@@ -68,3 +68,9 @@ Karoryfer Lecolds「Gogodze Phu Vol I」（CC0 1.0）https://github.com/sfzinstr
   https://commons.wikimedia.org/wiki/File:Kotsuzumi_demonstration_2019.webm
 - **本釣鐘**：「Bonsyou5599.ogg」（滋賀県 長命寺の梵鐘）作者 Jnn、CC BY-SA（https://creativecommons.org/licenses/by-sa/4.0/）。1打を切り出し、高さを上げて使用。加工した音も CC BY-SA です。
   https://commons.wikimedia.org/wiki/File:Bonsyou5599.ogg
+
+### 効果音ラボ（GitHub には入れていない音）
+
+長胴太鼓の「ドン」とふちの「カッ」、小鼓の「ポン」の1つは、効果音ラボ（https://soundeffect-lab.info/）の音を使っています。
+効果音ラボの決まりで、音のファイルを配ることはできないため、これらの音はアプリの中だけで使い、公開の GitHub には入れていません（`samples/private/` と `js/samples-private.js` は .gitignore）。
+元の音を `../ext/wikimedia/user/` などに置いて `tools/private_sounds.sh` を実行すると作れます。ない場合は、前の音（自由に使える録音を加工したもの）で鳴ります。

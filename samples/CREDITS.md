@@ -60,4 +60,11 @@ Karoryfer Lecolds「Gogodze Phu Vol I」（CC0 1.0）https://github.com/sfzinstr
 
 ### 雅楽・能・歌舞伎
 
-鉦鼓は金床（VCSL）、ツケはスラップスティックとウッドブロック（VCSL）、本釣鐘はチューブラーベルとゴング（VCSL）の録音を加工しています。鞨鼓・能の太鼓は締太鼓の音、楽太鼓は大太鼓（コンサート用）の音の高さを変えて使っています。
+鉦鼓は金床（VCSL）、ツケはスラップスティックとウッドブロック（VCSL）、本釣鐘は下の梵鐘の録音を、小さい鐘の高さに上げて使っています。鞨鼓・能の太鼓は締太鼓の音、楽太鼓は大太鼓（コンサート用）の音の高さを変えて使っています。
+
+### Wikimedia Commons の本物の録音
+
+- **小鼓**（ポン・タ）：「Kotsuzumi demonstration 2019」作者 Zakuro Show、CC BY 3.0（https://creativecommons.org/licenses/by/3.0/）。演奏の映像の音から1打ずつ切り出して使用。
+  https://commons.wikimedia.org/wiki/File:Kotsuzumi_demonstration_2019.webm
+- **本釣鐘**：「Bonsyou5599.ogg」（滋賀県 長命寺の梵鐘）作者 Jnn、CC BY-SA（https://creativecommons.org/licenses/by-sa/4.0/）。1打を切り出し、高さを上げて使用。加工した音も CC BY-SA です。
+  https://commons.wikimedia.org/wiki/File:Bonsyou5599.ogg

@@ -17,7 +17,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.environ.get('SAMPLE_LIBS', '/home/user/sgossner')
 REPOS = {'virt': 'virtuosity_drums', 'vcsl': 'vcsl', 'wp': 'world-percussion',
-         'dsp': '../ext/donkey-salsa-perc', 'vsco': '../ext/VSCO-2-CE', 'kar': '../ext/gogodze'}
+         'dsp': '../ext/donkey-salsa-perc', 'vsco': '../ext/VSCO-2-CE', 'kar': '../ext/gogodze', 'wmc': '../ext/wikimedia'}
 SR = 44100
 _lists = {}
 
@@ -273,6 +273,18 @@ def flam(inner, gap=0.055, g=0.55):
     return post
 
 
+def clip(start, length, rate=1.0, tau=None, fade_in=0.004):
+    """長い録音から1打ぶんを切り出す（start 秒から length 秒）"""
+    def post(x, li, nl):
+        x = x[int(SR * start):int(SR * (start + length))].copy()
+        n = int(SR * fade_in); x[:n] *= np.linspace(0, 1, n)
+        x = resample(x, rate)
+        if tau:
+            x = x * np.exp(-np.arange(len(x)) / SR / tau)
+        return x
+    return post
+
+
 def trash(rate=1.0, tau=None, drive=0.0, hp=0):
     """シンバルの加工：チャイナ（ガシャッと汚れた音）、スプラッシュ（小さく短い）、スタック用"""
     def post(x, li, nl):
@@ -477,9 +489,9 @@ SPEC = {
     'sb.apito': VC(r'/Ball Whistle/Main_BallWhistle_(?P<r>Short)-001\.wav$', max_s=1.0),
     'sb.apitoL': VC(r'/Ball Whistle/Main_BallWhistle_(?P<r>Long)-001\.wav$', max_s=3.0),
     # 日本の打楽器（専用の録音が無いので、近い楽器の録音を加工する。おりんは合成音）
-    'jp.kotsuPon': dict(VC(r'/Bongos/BongoH_Hit1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.4),
-                        post=blend(0.74, [('vsco', 'VSCO 1 Percussion/drums/other/ethnic/congo/open/ethnicHighOpen_hit_f_2.wav', 0.97, 0.45)], click=None)),
-    'jp.kotsuTa': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4), post=shaped(rate=0.9, tau=0.04)),
+    # 小鼓：本物の小鼓の演奏（Wikimedia Commons「Kotsuzumi demonstration 2019」CC BY 3.0）から1打ずつ切り出し
+    'jp.kotsuPon': dict(repo='wmc', layers=pick('wmc', r'^kotsuzumi/pon_v(?P<v>\d)_rr(?P<r>\d)\.wav$', layers=2, rrs=3), max_s=0.7),
+    'jp.kotsuTa': dict(repo='wmc', layers=pick('wmc', r'^kotsuzumi/ta_v(?P<v>\d)_rr(?P<r>\d)\.wav$', layers=1, rrs=4), max_s=0.6),
     'jp.ookawa': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.6),
                       post=taiko(rate=1.35, click=0.8, drive=2.2, tau=0.07, freqs=(1750, 2700, 4100))),
     'jp.ookawaS': dict(VC(r'/Bongos/BongoH_HitMuted1_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=0.4),
@@ -518,9 +530,8 @@ SPEC = {
                          post=layered(0.86, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.45, orate=0.55)),
     'kabuki.tsuke2': dict(VC(r'/Slapstick/slapstick_rr(?P<r>\d)\.wav$', max_s=0.6),
                           post=flam(layered(0.86, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.45, orate=0.55), gap=0.06, g=0.6)),
-    # 歌舞伎：本釣鐘（ほんつりがね）＝お寺の鐘を小さくしたもの「ゴーン」
-    'kabuki.kane': dict(VC(r'/Tubular Bells 1/chimes_C3_(?P<v>pp|f)_rr(?P<r>\d)\.wav$', vel_order=['pp', 'f'], max_s=9.0),
-                        post=layered(0.56, 'Idiophones/Struck Idiophones/Gong 1/gong_mf.wav', og=0.3, orate=1.1)),
+    # 歌舞伎：本釣鐘（ほんつりがね）＝お寺の鐘を小さくしたもの「ゴーン」。Wikimedia Commons の梵鐘の録音（CC BY-SA）
+    'kabuki.kane': dict(repo='wmc', layers=[['Bonsyou5599.ogg']], max_s=9.0, post=clip(1.86, 14, rate=1.6, tau=4.0)),  # 本物の梵鐘（長命寺）を小さい鐘の高さに
     'perc.hyoshigi': dict(VC(r'/Claves/Claves1_Hit_v(?P<v>\d)_rr(?P<r>\d)_Mid\.wav$', max_s=1.0),
                           post=layered(1.5, 'Idiophones/Struck Idiophones/Woodblock/wood_click_f_rr1.wav', og=0.5, orate=1.4, tau=0.3)),  # 高く鋭い「カーン」
     'perc.chimes': VC(r'/Mark Trees/(?:[^/]+/)?windchimes_(?P<r>asc1|desc1|random|slowAsc1|slowDesc1)\.wav$', rrs=5, max_s=4.0),

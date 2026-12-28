@@ -7,7 +7,7 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   // ── 設定（端末に保存） ──
-  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, rollSync: 'free', kit: '', labels: true, tools: true };
+  const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, rollSync: 'free', kit: '', labels: true, tools: true, pads: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem('perc-settings') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('perc-settings', JSON.stringify(st)); } catch (e) {} };
   Engine.st.volume = st.volume; Engine.st.reverb = st.reverb;
@@ -71,17 +71,18 @@
     const sc = typeof SCENES !== 'undefined' && SCENES[page.id];
     if (sc) { // 縦画面でも写真のまま（上下の余白で調整）
       const stt = loadScene(sc.img);
-      if (stt === 'ok') return buildScene(sc, r);
+      if (stt === 'ok') { buildScene(sc, r); buildPads(); return; }
       if (stt !== 'ng') {
         const thisPage = page;
         svg.setAttribute('viewBox', '0 0 1600 900');
         svg.innerHTML = '<text x="800" y="450" fill="#8a7f72" font-size="34" text-anchor="middle">読み込み中…</text>';
-        items = []; built = []; scene = null;
+        items = []; built = []; scene = null; buildPads();
         stt.then(() => { if (page === thisPage) build(); });
         return;
       }
     }
     buildArt(r);
+    buildPads();
   }
 
   function buildArt(r) {
@@ -247,6 +248,7 @@
       it.z.forEach((z, j) => {
         const key = z.k || (z.nok ? null : pool.shift());
         if (key) keymap.set(key, [i, j]);
+        z._key = key;
         zs += `${zoneShape(z)} class="z" data-i="${i}" data-j="${j}"/>`;
         if (z.t) {
           const [lx, ly] = zoneCenter(z);
@@ -463,7 +465,7 @@
       autoHit = true;
       try { strike(i, j, vel, null, when); } finally { autoHit = false; }
       const thisPage = page, ms = Math.max(0, (when - Engine.now()) * 1000);
-      setTimeout(() => { if (page === thisPage) (scene ? visualScene : visual)(i, j, null, vel); }, ms);
+      setTimeout(() => { if (page === thisPage) { (scene ? visualScene : visual)(i, j, null, vel); flashPad(i, j, vel); } }, ms);
     },
   };
 
@@ -499,7 +501,7 @@
     if (vc && tuned !== null) { vc.tuneAt = tuned; const l = ringing.get(z.tune) || []; l.push(vc); ringing.set(z.tune, l.slice(-8)); }
     // also = 同時に鳴らすもう1つの音（パンデイロの皮と鈴など）
     if (z.also) Engine.play(z.also, vel * (z.alsoV || 0.5), { rate, pan: z.pan !== undefined ? z.pan : panOf(i), when, noRec: autoHit });
-    if (!when) (scene ? visualScene : visual)(i, j, pt, vel);
+    if (!when) { (scene ? visualScene : visual)(i, j, pt, vel); flashPad(i, j, vel); }
     return vc;
   }
   const human = () => 1 + (Math.random() * 2 - 1) * 0.06;
@@ -612,6 +614,55 @@
   svg.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('gesturestart', e => e.preventDefault());
 
+
+  // ── 下の叩くボタン（パッド）：楽器を直接叩くのと同じ（長押しでロール、ロールボタン、録音も同じ） ──
+  const padsEl = document.getElementById('pads');
+  function buildPads() {
+    if (!padsEl) return;
+    padsEl.innerHTML = '';
+    // 鍵盤の楽器（マリンバなど）は、写真の鍵盤そのものがボタンなので出さない
+    padsEl.hidden = !st.pads || items.some(it => (it.zones || []).some(z => z.gliss));
+    if (padsEl.hidden) return;
+    const seen = new Set();
+    items.forEach((it, i) => {
+      const grp = document.createElement('div');
+      grp.className = 'pg';
+      (it.zones || []).forEach((z, j) => {
+        if (z.pedal || z.step || z.sw || !z.s) return;
+        const key = sounds(z).join('|');
+        if (seen.has(key)) return;
+        seen.add(key);
+        const b = document.createElement('button');
+        b.className = 'pad'; b.dataset.i = i; b.dataset.j = j;
+        b.innerHTML = `<b>${(z.t || '').replace(/（(.*?)）/, '<small>$1</small>') || '・'}</b>` + (z._key ? `<i>${z._key === ' ' ? 'Space' : z._key.toUpperCase()}</i>` : '');
+        grp.appendChild(b);
+      });
+      if (grp.children.length) padsEl.appendChild(grp);
+    });
+  }
+  function flashPad(i, j, vel) {
+    if (!padsEl || padsEl.hidden) return;
+    const b = padsEl.querySelector(`.pad[data-i="${i}"][data-j="${j}"]`);
+    if (b && b.animate) b.animate([{ background: `rgba(255,190,80,${0.35 + 0.5 * (vel || 0.7)})` }, { background: '' }], { duration: 260, easing: 'ease-out' });
+  }
+  if (padsEl) {
+    padsEl.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.pad');
+      if (!b) return;
+      e.preventDefault();
+      Engine.unlock();
+      const id = 'p' + e.pointerId;
+      down(id, +b.dataset.i, +b.dataset.j, velFrom(e), null, e.clientY);
+      try { b.setPointerCapture(e.pointerId); } catch (err) {}
+    }, { passive: false });
+    padsEl.addEventListener('pointermove', e => {
+      const a = act.get('p' + e.pointerId);
+      if (a && a.rolling) a.vel = Math.max(0.12, Math.min(1, a.v0 + (a.y0 - e.clientY) / 160));   // ロール中：上へずらすと強く
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => padsEl.addEventListener(t, e => up('p' + e.pointerId)));
+    padsEl.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
   // ── キーボード ──
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,#panel')) return;
@@ -646,6 +697,7 @@
   });
   $('s-roll').checked = st.roll; $('s-roll').addEventListener('change', e => { st.roll = e.target.checked; save(); });
   $('s-tool').checked = st.tools; $('s-tool').addEventListener('change', e => { st.tools = e.target.checked; save(); });
+  $('s-pads').checked = st.pads; $('s-pads').addEventListener('change', e => { st.pads = e.target.checked; save(); build(); });
   $('s-lab').checked = st.labels; $('s-lab').addEventListener('change', e => { st.labels = e.target.checked; svg.classList.toggle('nolab', !st.labels); save(); });
   // ── キットの切り替え（ドラム・要塞ドラム） ──
   Engine.setKit(st.kit);

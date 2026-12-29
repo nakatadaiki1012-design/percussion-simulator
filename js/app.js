@@ -780,6 +780,17 @@
   panel.addEventListener('click', e => { if (e.target === panel) panel.hidden = true; });
 
   let hintTimer;
+  // Bluetoothイヤホンなどで、もともと音の遅れが大きい端末なら、途切れにくい設定をすすめる（1回だけ）
+  // その場合、設定をオンにしても遅れはほとんど変わらない
+  addEventListener('pointerdown', () => setTimeout(() => {
+    const l = Engine.latency();
+    if (st.stable || st.askedStable || !(l > 120)) return;
+    st.askedStable = true; save();
+    if (confirm(`今の音の出口（Bluetoothイヤホンなど）は、もともと約${l}ミリ秒の遅れがあります。\n音がプツプツ途切れにくい設定に切り替えますか？（遅れはほとんど変わりません。アプリを読み込み直します）`)) {
+      st.stable = true; save(); location.reload();
+    }
+  }, 2500), { once: true });
+
   function hideHint() { if (!hint.classList.contains('off')) { clearTimeout(hintTimer); hint.classList.add('off'); } }
 
   // ── 画面の向きが変わったら組み直す ──

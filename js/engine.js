@@ -53,7 +53,9 @@ const Engine = (() => {
     if (ctx) return;
     // 処理落ちしにくくするとき：音のバッファを大きくして、同時に鳴らす数と残響を軽くする
     if (st.stable) MAX_VOICES = 16;
-    try { ctx = new AC({ latencyHint: st.stable ? 'playback' : 'interactive' }); } catch (e) { ctx = new AC(); }
+    // Android は「一番速い」設定だと音をためる余裕が小さすぎて、Bluetooth などでプツプツしやすい。少しだけ余裕を持たせる
+    const android = /Android/i.test(navigator.userAgent);
+    try { ctx = new AC({ latencyHint: st.stable ? 'playback' : android ? 'balanced' : 'interactive' }); } catch (e) { ctx = new AC(); }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     NOISE = makeNoise(ctx.sampleRate);
     SND.setNoise(NOISE);

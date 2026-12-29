@@ -4,7 +4,7 @@
 const Engine = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  let ctx = null, master, dry, revIn, revRet, comp, limiter;
+  let ctx = null, master, dry, revIn, revRet, comp, limiter, duck, soft;
   const bufs = new Map();      // 合成音：id -> [柔らかい音, 強い音] または [音]
   const smp = new Map();       // 録音：id -> [強さの段階][別テイク] = {b: AudioBuffer, off: 音の頭の位置}
   // 録音の音量補正（シンバルなど耳に刺さりやすい音は控えめに）
@@ -66,9 +66,19 @@ const Engine = (() => {
     dry.connect(master); revIn.connect(conv); conv.connect(revRet); revRet.connect(master);
     // 最後に「天井」を作り、たくさん重なっても音が割れない（バリバリいわない）ようにする
     limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -1.5; limiter.knee.value = 0; limiter.ratio.value = 20;
-    limiter.attack.value = 0.001; limiter.release.value = 0.2;
-    master.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
+    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.001; limiter.release.value = 0.15;
+    // たくさん同時に叩いたときだけ、全体を少し下げる（音が上限を超えて割れないように）
+    duck = ctx.createGain();
+    // それでも超えた分は、角を丸めて逃がす（急に切れる「バリッ」をなくす）
+    soft = ctx.createWaveShaper();
+    const N = 2048, curve = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x), k = 0.72;
+      curve[i] = Math.sign(x) * (a < k ? a : k + (0.97 - k) * Math.tanh((a - k) / (0.97 - k)));
+    }
+    soft.curve = curve; soft.oversample = '2x';
+    master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(soft); soft.connect(ctx.destination);
   }
 
   let unlocked = false;
@@ -190,6 +200,18 @@ const Engine = (() => {
 
   const velAmp = v => 0.08 + 0.92 * Math.pow(Math.max(0, Math.min(1, v)), 1.7);
 
+  // 同時に始まる音が多いほど、全体の音量を少し下げる（1〜2音のときはそのまま）
+  let duckLvl = 1;
+  function headroom(when) {
+    const n = voices.filter(x => !x.dead && Math.abs(x.t - when) < 0.08).length;
+    const target = Math.min(1, 1.5 / Math.sqrt(n));
+    try {
+      if (target < duckLvl - 0.02) { duck.gain.cancelScheduledValues(when); duck.gain.setTargetAtTime(target, Math.max(ctx.currentTime, when - 0.004), 0.003); duckLvl = target; }
+      duck.gain.setTargetAtTime(1, when + 0.12, 0.35);    // しばらくしたら、ゆっくり元に戻す
+      setTimeout(() => { duckLvl = Math.max(duckLvl, 0.98); }, (when - ctx.currentTime + 0.6) * 1000);
+    } catch (e) {}
+  }
+
   function fadeOut(vc, when, tc = 0.012) {
     try {
       vc.g.gain.cancelScheduledValues(when);
@@ -273,6 +295,7 @@ const Engine = (() => {
     for (let k = 0; k <= same.length - PER_ID; k++) fadeOut(same[k], when, 0.06);
     voices.push(vc);
     voices = voices.filter(x => !x.dead);
+    headroom(when);
     if (voices.length > MAX_VOICES) fadeOut(voices[0], when, 0.03);
     // 鳴らしてから十分時間がたった音は「終わった」とみなす（onended が来ない場合の保険）
     if (vc.src) setTimeout(() => { vc.dead = true; }, ((take && (take.dur || take.b.duration)) || (b && b[b.length - 1].duration) || 3) * 1000 / ((vc.base) || 1) + 800);
@@ -294,7 +317,7 @@ const Engine = (() => {
   let tapNode = null;
   function stream() {
     init();
-    if (!tapNode) { tapNode = ctx.createMediaStreamDestination(); limiter.connect(tapNode); }
+    if (!tapNode) { tapNode = ctx.createMediaStreamDestination(); soft.connect(tapNode); }
     return tapNode.stream;
   }
 

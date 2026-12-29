@@ -323,6 +323,13 @@
     lastVis.set(i, t);
     return false;
   }
+  // ループ再生や自動ドラマーが叩いたときの見た目。
+  // 「処理落ちしにくくする」がオンなら、楽器やスティックは動かさず、叩いた場所を光らせるだけにする（スマホの負担を減らす）
+  function autoVisual(i, j, vel) {
+    if (!Engine.st.stable) { (scene ? visualScene : visual)(i, j, null, vel); flashPad(i, j, vel); return; }
+    const b = built[i], el = b && b.zEls && b.zEls[j];
+    if (el && el.animate) el.animate([{ fillOpacity: 0.2 }, { fillOpacity: 0 }], { duration: 200, easing: 'ease-out' });
+  }
   function visualScene(i, j, pt, vel) {
     const b = built[i];
     if (!b) return;
@@ -468,7 +475,7 @@
     flash(sid, vel, when) {
       const hz = findZone(sid); if (!hz) return;
       const [i, j] = hz, thisPage = page;
-      setTimeout(() => { if (page === thisPage) (scene ? visualScene : visual)(i, j, null, vel); }, Math.max(0, (when - Engine.now()) * 1000));
+      setTimeout(() => { if (page === thisPage) autoVisual(i, j, vel); }, Math.max(0, (when - Engine.now()) * 1000));
     },
     hit(sid, vel, when) {
       const hz = findZone(sid);
@@ -477,7 +484,7 @@
       autoHit = true;
       try { strike(i, j, vel, null, when); } finally { autoHit = false; }
       const thisPage = page, ms = Math.max(0, (when - Engine.now()) * 1000);
-      setTimeout(() => { if (page === thisPage) { (scene ? visualScene : visual)(i, j, null, vel); flashPad(i, j, vel); } }, ms);
+      setTimeout(() => { if (page === thisPage) autoVisual(i, j, vel); }, ms);
     },
   };
 

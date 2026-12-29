@@ -33,10 +33,10 @@ const Engine = (() => {
   }
 
   // 人工的なホールの響き（インパルス応答）
-  function makeIR(sr, secs) {
+  function makeIR(sr, secs, chs = 2) {
     const len = Math.floor(sr * secs), pre = Math.floor(sr * 0.012);
-    const b = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 2 });
-    for (let ch = 0; ch < 2; ch++) {
+    const b = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: chs });
+    for (let ch = 0; ch < chs; ch++) {
       const d = b.getChannelData(ch);
       let y = 0;
       for (let i = pre; i < len; i++) {
@@ -65,7 +65,12 @@ const Engine = (() => {
     master = ctx.createGain(); master.gain.value = st.volume;
     dry = ctx.createGain();
     revIn = ctx.createGain();
-    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, st.stable ? 1.0 : 2.0);
+    const conv = ctx.createConvolver();
+    if (st.stable) {
+      // 軽い響き：左右をまとめて1つにし、響きの長さも短くする（計算はふだんの約5分の1）
+      revIn.channelCount = 1; revIn.channelCountMode = 'explicit'; revIn.channelInterpretation = 'speakers';
+      conv.buffer = makeIR(ctx.sampleRate, 0.8, 1);
+    } else conv.buffer = makeIR(ctx.sampleRate, 2.0);
     revRet = ctx.createGain(); revRet.gain.value = st.reverb;
     dry.connect(master); revIn.connect(conv); conv.connect(revRet); revRet.connect(master);
     // 最後に「天井」を作り、たくさん重なっても音が割れない（バリバリいわない）ようにする

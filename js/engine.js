@@ -52,7 +52,7 @@ const Engine = (() => {
   function init() {
     if (ctx) return;
     // 処理落ちしにくくするとき：音のバッファを大きくして、同時に鳴らす数と残響を軽くする
-    if (st.stable) MAX_VOICES = 20;
+    if (st.stable) MAX_VOICES = 16;
     try { ctx = new AC({ latencyHint: st.stable ? 'playback' : 'interactive' }); } catch (e) { ctx = new AC(); }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     NOISE = makeNoise(ctx.sampleRate);
@@ -63,7 +63,7 @@ const Engine = (() => {
     master = ctx.createGain(); master.gain.value = st.volume;
     dry = ctx.createGain();
     revIn = ctx.createGain();
-    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, st.stable ? 1.3 : 2.0);
+    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, st.stable ? 1.0 : 2.0);
     revRet = ctx.createGain(); revRet.gain.value = st.reverb;
     dry.connect(master); revIn.connect(conv); conv.connect(revRet); revRet.connect(master);
     // 最後に「天井」を作り、たくさん重なっても音が割れない（バリバリいわない）ようにする
@@ -76,10 +76,10 @@ const Engine = (() => {
     soft = ctx.createWaveShaper();
     const N = 2048, curve = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x), k = 0.72;
+      const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x), k = 0.8;
       curve[i] = Math.sign(x) * (a < k ? a : k + (0.97 - k) * Math.tanh((a - k) / (0.97 - k)));
     }
-    soft.curve = curve; soft.oversample = st.stable ? 'none' : '2x';
+    soft.curve = curve; soft.oversample = 'none';   // めったに働かないので、計算の軽い方で十分
     master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(soft); soft.connect(ctx.destination);
   }
 
@@ -193,10 +193,19 @@ const Engine = (() => {
   }
 
   // 4つずつ並べて読み込む（1つずつより速い）
-  async function preload(ids) {
+  // bg = ほかのページの音を裏で準備するとき。叩いている間は待って、1つずつゆっくり準備する
+  // （音の準備はスマホでは重い作業なので、演奏中にやると音がプツプツ途切れる原因になる）
+  let lastPlay = 0;
+  async function preload(ids, bg) {
     const q = [...new Set(ids)];
-    const worker = async () => { while (q.length) await ensure(q.shift()); };
-    await Promise.all([0, 1, 2, 3].map(worker));
+    const worker = async () => {
+      while (q.length) {
+        if (bg) while (performance.now() - lastPlay < 4000) await new Promise(r => setTimeout(r, 500));
+        await ensure(q.shift());
+        if (bg) await new Promise(r => setTimeout(r, 120));
+      }
+    };
+    await Promise.all((bg ? [0] : [0, 1, 2, 3]).map(worker));
   }
   const hasRec = sid => (typeof SAMPLE_PACK !== 'undefined' && SAMPLE_PACK[sid]) || (typeof SAMPLES !== 'undefined' && SAMPLES[sid]);
 
@@ -208,7 +217,9 @@ const Engine = (() => {
     const n = voices.filter(x => !x.dead && Math.abs(x.t - when) < 0.08).length;
     const target = Math.min(1, 1.5 / Math.sqrt(n));
     try {
-      if (target < duckLvl - 0.02) { duck.gain.cancelScheduledValues(when); duck.gain.setTargetAtTime(target, Math.max(ctx.currentTime, when - 0.004), 0.003); duckLvl = target; }
+      // 急に下げると、それ自体が「プツッ」という音になるので、約0.03秒かけてなめらかに下げる
+      // （先に予約された音なら、鳴る少し前から下げ始める）
+      if (target < duckLvl - 0.02) { duck.gain.cancelScheduledValues(when); duck.gain.setTargetAtTime(target, Math.max(ctx.currentTime, when - 0.02), 0.01); duckLvl = target; }
       duck.gain.setTargetAtTime(1, when + 0.12, 0.35);    // しばらくしたら、ゆっくり元に戻す
       setTimeout(() => { duckLvl = Math.max(duckLvl, 0.98); }, (when - ctx.currentTime + 0.6) * 1000);
     } catch (e) {}
@@ -231,6 +242,7 @@ const Engine = (() => {
   let onPlay = null;           // 録音用：叩いた音を知らせる
   function play(id, vel = 0.8, o = {}) {
     init();
+    lastPlay = performance.now();
     if (onPlay && !o.noRec) try { onPlay(id, vel, o); } catch (e) {}
     const sid = srcOf(id), S = smp.get(sid);
     if (!S && hasRec(sid)) {
@@ -261,7 +273,7 @@ const Engine = (() => {
       lp.frequency.value = 1500 + 14000 * vel * vel; lp.connect(g); head = lp;
     }
     let out = g;
-    if (ctx.createStereoPanner && o.pan) {
+    if (ctx.createStereoPanner && o.pan && Math.abs(o.pan) > 0.04 && !st.stable) {
       const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); out = p;
     }
     out.connect(dry);

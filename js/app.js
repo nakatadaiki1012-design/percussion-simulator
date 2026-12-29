@@ -796,7 +796,7 @@
     const sc = typeof SCENES !== 'undefined' && SCENES[page.id];
     const first = [...new Set([...page.pieces.flatMap(p => p.zones.flatMap(z => [...sounds(z), ...(z.also ? [z.also] : [])])), ...(sc ? sc.items.flatMap(it => it.z.flatMap(sounds)) : [])])];
     // 追加のページ（lazy）は、開いた時に読み込む
-    Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.filter(p => !p.lazy).flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])]));
+    Engine.preload(first).then(() => Engine.preload([...new Set([...PAGES.filter(p => !p.lazy).flatMap(p => p.pieces.flatMap(q => q.zones.flatMap(sounds)))])], true));
   }
 
   page = pageFromHash();

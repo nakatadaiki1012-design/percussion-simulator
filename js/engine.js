@@ -20,9 +20,9 @@ const Engine = (() => {
   const pending = new Map();   // id -> Promise
   const rvBus = new Map();
   let voices = [];
-  const MAX_VOICES = 32;     // 同時に鳴らす音の上限（多すぎるとスマホで音が途切れる）
+  let MAX_VOICES = 32;       // 同時に鳴らす音の上限（多すぎるとスマホで音が途切れる）
   const PER_ID = 3;          // 同じ音が重なってよい数（それより前の響きは自然に消す）
-  const st = { volume: 0.9, reverb: 0.35 };
+  const st = { volume: 0.9, reverb: 0.35, stable: false };   // stable = 処理落ちしにくくする（少しだけ遅れが増える）
   let NOISE = null;
 
   function makeNoise(sr) {
@@ -51,7 +51,9 @@ const Engine = (() => {
 
   function init() {
     if (ctx) return;
-    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    // 処理落ちしにくくするとき：音のバッファを大きくして、同時に鳴らす数と残響を軽くする
+    if (st.stable) MAX_VOICES = 20;
+    try { ctx = new AC({ latencyHint: st.stable ? 'playback' : 'interactive' }); } catch (e) { ctx = new AC(); }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     NOISE = makeNoise(ctx.sampleRate);
     SND.setNoise(NOISE);
@@ -61,7 +63,7 @@ const Engine = (() => {
     master = ctx.createGain(); master.gain.value = st.volume;
     dry = ctx.createGain();
     revIn = ctx.createGain();
-    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, 2.0);
+    const conv = ctx.createConvolver(); conv.buffer = makeIR(ctx.sampleRate, st.stable ? 1.3 : 2.0);
     revRet = ctx.createGain(); revRet.gain.value = st.reverb;
     dry.connect(master); revIn.connect(conv); conv.connect(revRet); revRet.connect(master);
     // 最後に「天井」を作り、たくさん重なっても音が割れない（バリバリいわない）ようにする
@@ -77,7 +79,7 @@ const Engine = (() => {
       const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x), k = 0.72;
       curve[i] = Math.sign(x) * (a < k ? a : k + (0.97 - k) * Math.tanh((a - k) / (0.97 - k)));
     }
-    soft.curve = curve; soft.oversample = '2x';
+    soft.curve = curve; soft.oversample = st.stable ? 'none' : '2x';
     master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(soft); soft.connect(ctx.destination);
   }
 
@@ -296,6 +298,11 @@ const Engine = (() => {
     voices.push(vc);
     voices = voices.filter(x => !x.dead);
     headroom(when);
+    // 鳴っている音が多いときは、ずっと前に叩いた響きの残り（ほとんど聞こえない）から静かに消して、計算を軽くする
+    if (voices.length > MAX_VOICES * 0.6) {
+      const old = voices.filter(x => !x.dead && when - x.t > 1.5);
+      old.slice(0, voices.length - Math.floor(MAX_VOICES * 0.6)).forEach(x => fadeOut(x, when, 0.08));
+    }
     if (voices.length > MAX_VOICES) fadeOut(voices[0], when, 0.03);
     // 鳴らしてから十分時間がたった音は「終わった」とみなす（onended が来ない場合の保険）
     if (vc.src) setTimeout(() => { vc.dead = true; }, ((take && (take.dur || take.b.duration)) || (b && b[b.length - 1].duration) || 3) * 1000 / ((vc.base) || 1) + 800);

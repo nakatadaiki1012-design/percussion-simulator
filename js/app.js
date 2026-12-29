@@ -10,7 +10,7 @@
   const st = { vel: 0.8, volume: 0.9, reverb: 0.35, rate: 16, roll: true, rollSync: 'free', kit: '', labels: true, tools: true, pads: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem('perc-settings') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('perc-settings', JSON.stringify(st)); } catch (e) {} };
-  Engine.st.volume = st.volume; Engine.st.reverb = st.reverb;
+  Engine.st.volume = st.volume; Engine.st.reverb = st.reverb; Engine.st.stable = !!st.stable;
 
   let page = PAGES[0], mode = 'L', built = [], keymap = new Map();
   let items = [], scene = null; // 今の画面で叩けるもの（絵の楽器 or 写真の楽器）
@@ -311,12 +311,24 @@
       return [[0, r, -0.8 * r, 0.6 * r, -0.45 * r, 0.3 * r, -0.15 * r, 0].map((v, n, arr) => ({ transform: `skewX(${v.toFixed(2)}deg)`, offset: n / (arr.length - 1) })), 2400, 'ease-out'];
     },
   };
+  // 速い連打や、たくさん同時に叩いたときは、動き（スティックや揺れ）を間引いて画面の処理を軽くする。音には影響しない
+  let visT = 0, visN = 0;
+  const lastVis = new Map();
+  function visBusy(i) {
+    const t = performance.now();
+    if (t - visT > 100) { visT = t; visN = 0; }
+    const lim = Engine.st.stable ? 4 : 7;              // 0.1秒あたりに動かす数の上限
+    if (++visN > lim) return true;
+    if (t - (lastVis.get(i) || 0) < (Engine.st.stable ? 60 : 35)) return true;   // 同じ楽器を続けて動かしすぎない
+    lastVis.set(i, t);
+    return false;
+  }
   function visualScene(i, j, pt, vel) {
     const b = built[i];
     if (!b) return;
     const z = b.it.z[j], el = b.zEls[j];
     if (el && el.animate) el.animate([{ fillOpacity: 0.16 }, { fillOpacity: 0 }], { duration: 220, easing: 'ease-out' });
-    if (reduce) return;
+    if (reduce || visBusy(i)) return;
     const p = pt || zoneCenter(z);
     const a = Math.max(0.15, Math.min(1, vel)) * (z.m === 'tick' ? 0.35 : 1);
     showTool(z, b.toolsG, p[0], p[1], scene.cm || 8, p[0] < 800, vel);
@@ -398,7 +410,7 @@
     if (!b) return;
     const el = b.zEls[j];
     if (el && el.animate) el.animate([{ fillOpacity: 0.22 }, { fillOpacity: 0 }], { duration: 240, easing: 'ease-out' });
-    if (reduce) return;
+    if (reduce || visBusy(i)) return;
     const tp = pt || zoneCenter(b.pc.zones[j]);
     showTool(b.pc.zones[j], b.fx, tp[0], tp[1], ART_CM[page.id] || 7, panOf(i) < 0, vel);
     const [kf, dur] = ANIM[b.pc.anim || 'pulse'];
@@ -697,6 +709,11 @@
   });
   $('s-roll').checked = st.roll; $('s-roll').addEventListener('change', e => { st.roll = e.target.checked; save(); });
   $('s-tool').checked = st.tools; $('s-tool').addEventListener('change', e => { st.tools = e.target.checked; save(); });
+  $('s-stable').checked = !!st.stable;
+  $('s-stable').addEventListener('change', e => {
+    st.stable = e.target.checked; save();
+    if (confirm('切り替えるには、アプリを読み込み直します。今すぐ読み込み直しますか？')) location.reload();
+  });
   $('s-pads').checked = st.pads; $('s-pads').addEventListener('change', e => { st.pads = e.target.checked; save(); build(); });
   $('s-lab').checked = st.labels; $('s-lab').addEventListener('change', e => { st.labels = e.target.checked; svg.classList.toggle('nolab', !st.labels); save(); });
   // ── キットの切り替え（ドラム・要塞ドラム） ──

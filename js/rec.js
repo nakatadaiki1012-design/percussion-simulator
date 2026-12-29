@@ -33,7 +33,7 @@ const REC = (() => {
       const beat = (now - loopStart) / spbNow;
       spbNow = s; loopStart = now - beat * spbNow;
     }
-    const horizon = now + 0.12, len = L() * spbNow;
+    const horizon = now + AHEAD(), len = L() * spbNow;
     // メトロノーム（カウントの4拍は必ず鳴らす）
     let k = Math.ceil((schedUntil - loopStart) / spbNow - 1e-9);
     for (let t = loopStart + k * spbNow; t < horizon; k++, t = loopStart + k * spbNow) {

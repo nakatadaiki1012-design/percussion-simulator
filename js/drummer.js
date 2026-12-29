@@ -7,6 +7,8 @@
 //   - = 休み
 // lane の3つ目：{ loud: 激しさ70%以上で替える音, soft: 激しさ35%未満で替える音, minI: この激しさ以上で鳴らす }
 'use strict';
+// 先に予約しておく時間（秒）。画面の処理で一瞬止まっても、音が遅れたり途切れたりしないように
+const AHEAD = () => (Engine.st.stable ? 0.3 : 0.2);
 const DRUMMER = (() => {
   const KIT_TOMS = { kit: ['kit.tom1', 'kit.tom2', 'kit.tom3'], fort: ['fort.t1', 'fort.t2', 'fort.t3', 'fort.t4', 'fort.t5', 'fort.fl1', 'fort.fl2'] };
   const kitFill = { kind: 'toms', snare: 'kit.snare', kick: 'kit.kick', crash: 'kit.crash' };
@@ -210,7 +212,7 @@ const DRUMMER = (() => {
 
   function tickGrid() {
     const now = Engine.now(), g = grid(), dur = 60 / tempo() / 4;
-    while (nextT < now + 0.12) {
+    while (nextT < now + AHEAD()) {
       g.rows.forEach((r, k) => {
         const v = g.cells[k][step];
         if (v) APP.hit(r.sid, human(v === 2 ? 1 : 0.7), nextT);
@@ -226,7 +228,7 @@ const DRUMMER = (() => {
     const now = Engine.now();
     const s = cur, n = s.steps || 16, per = s.beat || 4;
     const dur = 60 / tempo() / per;
-    while (nextT < now + 0.12) {
+    while (nextT < now + AHEAD()) {
       const fillBar = st.fills && s.fill && bar % 4 === 3;
       const half = Math.floor(n / 2);
       s.lanes.forEach(([sid, pat, o]) => {
